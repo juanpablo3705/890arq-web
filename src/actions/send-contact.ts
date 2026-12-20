@@ -51,8 +51,14 @@ function sanitizeHeaderValue(value: string): string {
 }
 
 function getClientIp(reqHeaders: Headers): string {
-  const cfIp = reqHeaders.get("cf-connecting-ip");
-  if (cfIp) return cfIp.trim();
+  const vercelForwarded = reqHeaders.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+
+  const realIp = reqHeaders.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
 
   const forwarded = reqHeaders.get("x-forwarded-for");
   if (forwarded) {
@@ -60,7 +66,7 @@ function getClientIp(reqHeaders: Headers): string {
     if (first) return first;
   }
 
-  return reqHeaders.get("x-real-ip")?.trim() || "unknown";
+  return "unknown";
 }
 
 function isSameOriginRequest(reqHeaders: Headers): boolean {
@@ -145,9 +151,10 @@ export async function sendContactAction(
 
   const now = Date.now();
   if (
-    typeof payload.startedAt === "number" &&
-    (now - payload.startedAt < MIN_FILL_TIME_MS ||
-      payload.startedAt > now + 60_000)
+    typeof payload.startedAt !== "number" ||
+    !Number.isFinite(payload.startedAt) ||
+    payload.startedAt <= 0 ||
+    now - payload.startedAt < MIN_FILL_TIME_MS
   ) {
     return {
       success: false,

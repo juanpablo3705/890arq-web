@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { CATEGORIES, CATEGORY_THEMES } from "@/data/project-categories";
 import { CategoryId, ProjectCardItem } from "@/types/domain";
 import { useCanvas, useProjectsView } from "@/components/canvas/CanvasContext";
+import { ProjectDetailBackProvider } from "@/components/projects/ProjectDetailBackContext";
 
 // tiempos sincronizados con --motion-fade-out (240ms) y --motion-fade-in (520ms) de globals.css
 const FADE_OUT_MS = 240;
@@ -30,8 +37,12 @@ function prefersReducedMotion() {
 // seccion de proyectos con filtro secuencial escalonado y transicion a detalle
 export function ProyectosSection({
   projects,
+  initialDetailSlug,
+  initialDetailNode,
 }: {
   projects: ProjectCardItem[];
+  initialDetailSlug?: string;
+  initialDetailNode?: React.ReactNode;
 }) {
   const { activeSection } = useCanvas();
   const {
@@ -47,7 +58,9 @@ export function ProyectosSection({
   const filterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isGridFadedOut, setIsGridFadedOut] = useState(false);
-  const [isDetailVisible, setIsDetailVisible] = useState(false);
+  const [detailPhase, setDetailPhase] = useState<
+    "entering" | "visible" | "exiting"
+  >("visible");
   const [filterAnnouncement, setFilterAnnouncement] = useState("");
   const [pendingFilterFrom, setPendingFilterFrom] = useState<
     CategoryId | null | undefined
@@ -55,6 +68,7 @@ export function ProyectosSection({
   const [revealKey, setRevealKey] = useState(0);
 
   const isDetailView = activeProjectSlug !== null;
+  const isDetailVisible = detailPhase === "visible";
   const isFilterExiting = pendingFilterFrom !== undefined;
   const displayedCategory = isFilterExiting
     ? pendingFilterFrom
@@ -67,12 +81,52 @@ export function ProyectosSection({
     };
   }, []);
 
-  const scrollParentToTop = () => {
+  // cancela temporizadores de fade pendientes si el usuario sale de proyectos antes de 240ms
+  useEffect(() => {
+    if (activeSection === "proyectos") return;
+    if (fadeTimerRef.current) {
+      clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = null;
+    }
+    if (filterTimerRef.current) {
+      clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
+    const raf = requestAnimationFrame(() => {
+      setIsGridFadedOut(false);
+      setDetailPhase("visible");
+      setPendingFilterFrom(undefined);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeSection]);
+
+  // cancela un fade pendiente si popstate cambia el proyecto activo antes de los 240ms
+  useEffect(() => {
+    if (!fadeTimerRef.current) return;
+    clearTimeout(fadeTimerRef.current);
+    fadeTimerRef.current = null;
+    const raf = requestAnimationFrame(() => {
+      setIsGridFadedOut(false);
+      setDetailPhase("visible");
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeProjectSlug]);
+
+  // asegura el titulo exacto del proyecto al restaurar rutas mediante popstate
+  useEffect(() => {
+    if (activeSection !== "proyectos" || !activeProjectSlug) return;
+    const match = projects.find((item) => item.slug === activeProjectSlug);
+    if (match) {
+      document.title = `${match.title} — ${match.category} | 890 ARQ`;
+    }
+  }, [activeSection, activeProjectSlug, projects]);
+
+  const scrollParentToTop = useCallback(() => {
     const scrollParent = sectionRef.current?.parentElement;
     if (scrollParent) {
       scrollParent.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, []);
 
   // alterna la categoria con fade-out breve (240ms) y entrada escalonada limpia (520ms)
   const handleSelectCategory = (category: CategoryId) => {
@@ -116,7 +170,8 @@ export function ProyectosSection({
     }, FADE_OUT_MS);
   };
 
-  const handleOpenProject = (slug: string) => {
+  const handleOpenProject = (project: ProjectCardItem) => {
+    const pageTitle = `${project.title} — ${project.category} | 890 ARQ`;
     if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
     if (filterTimerRef.current) {
       clearTimeout(filterTimerRef.current);
@@ -126,45 +181,48 @@ export function ProyectosSection({
 
     if (prefersReducedMotion()) {
       setRevealKey(0);
-      openProject(slug);
+      openProject(project.slug, pageTitle);
       setIsGridFadedOut(false);
-      setIsDetailVisible(true);
+      setDetailPhase("visible");
       scrollParentToTop();
       return;
     }
 
     setIsGridFadedOut(true);
-    setIsDetailVisible(false);
+    setDetailPhase("entering");
 
     fadeTimerRef.current = setTimeout(() => {
+      fadeTimerRef.current = null;
       setRevealKey(0);
-      openProject(slug);
+      openProject(project.slug, pageTitle);
       setIsGridFadedOut(false);
       scrollParentToTop();
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          setIsDetailVisible(true);
+          setDetailPhase("visible");
         });
       });
     }, FADE_OUT_MS);
   };
 
-  const handleBackToGrid = () => {
+  const handleBackToGrid = useCallback(() => {
     if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
 
     if (prefersReducedMotion()) {
-      setIsDetailVisible(false);
+      setDetailPhase("visible");
       setIsGridFadedOut(false);
       closeProject();
       scrollParentToTop();
       return;
     }
 
-    setIsDetailVisible(false);
+    setDetailPhase("exiting");
 
     fadeTimerRef.current = setTimeout(() => {
+      fadeTimerRef.current = null;
       setIsGridFadedOut(true);
       closeProject();
+      setDetailPhase("visible");
       scrollParentToTop();
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -172,7 +230,7 @@ export function ProyectosSection({
         });
       });
     }, FADE_OUT_MS);
-  };
+  }, [closeProject, scrollParentToTop]);
 
   const visibleProjects = useMemo(
     () =>
@@ -181,6 +239,11 @@ export function ProyectosSection({
         : projects.filter((project) => project.category === displayedCategory),
     [projects, displayedCategory]
   );
+
+  const useInitialSsrDetail =
+    Boolean(initialDetailNode) &&
+    Boolean(initialDetailSlug) &&
+    activeProjectSlug === initialDetailSlug;
 
   return (
     <section
@@ -291,7 +354,7 @@ export function ProyectosSection({
                             <h2 className="project-card-title font-mono tracking-[-0.01em] text-black uppercase">
                               <button
                                 type="button"
-                                onClick={() => handleOpenProject(project.slug)}
+                                onClick={() => handleOpenProject(project)}
                                 className="project-card-trigger text-left cursor-pointer"
                               >
                                 {project.prefix ? (
@@ -341,11 +404,17 @@ export function ProyectosSection({
             data-visible={isDetailVisible ? "true" : "false"}
             className="site-view-fade"
           >
-            {activeProjectSlug && (
-              <ProjectDetailRenderer
-                slug={activeProjectSlug}
-                onBack={handleBackToGrid}
-              />
+            {useInitialSsrDetail ? (
+              <ProjectDetailBackProvider onBack={handleBackToGrid}>
+                {initialDetailNode}
+              </ProjectDetailBackProvider>
+            ) : (
+              activeProjectSlug && (
+                <ProjectDetailRenderer
+                  slug={activeProjectSlug}
+                  onBack={handleBackToGrid}
+                />
+              )
             )}
           </div>
         )}

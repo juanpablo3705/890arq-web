@@ -19,6 +19,82 @@ import {
 // duracion maestra del desplazamiento del lienzo en cruz (sincronizada en todo el sitio)
 export const CANVAS_TRANSITION_MS = 1050;
 
+const SECTION_DOCUMENT_TITLES: Record<SectionId, string> = {
+  home: "890 ARQ — Arquitectura, Construcción y Gestión Normativa en la Región de Valparaíso",
+  proyectos: "Proyectos | 890 ARQ",
+  oficina: "Oficina y Servicios | 890 ARQ",
+  contacto: "Contacto | 890 ARQ",
+  cotizaciones: "Cotizaciones | 890 ARQ",
+};
+
+interface CanvasHistoryState {
+  __title890?: string;
+  [key: string]: unknown;
+}
+
+function buildSectionPath(
+  section: SectionId,
+  projectSlug: string | null = null
+): string {
+  if (section === "home") return "/";
+  if (section === "proyectos") {
+    return projectSlug ? `/proyectos/${projectSlug}` : "/proyectos";
+  }
+  return `/${section}`;
+}
+
+function parseLocationPath(pathname: string): {
+  section: SectionId;
+  projectSlug: string | null;
+} {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/") return { section: "home", projectSlug: null };
+  if (clean === "/oficina") return { section: "oficina", projectSlug: null };
+  if (clean === "/contacto") return { section: "contacto", projectSlug: null };
+  if (clean === "/cotizaciones") {
+    return { section: "cotizaciones", projectSlug: null };
+  }
+  if (clean === "/proyectos") {
+    return { section: "proyectos", projectSlug: null };
+  }
+  if (clean.startsWith("/proyectos/")) {
+    const rawSlug = clean.slice("/proyectos/".length);
+    if (rawSlug && !rawSlug.includes("/")) {
+      try {
+        return {
+          section: "proyectos",
+          projectSlug: decodeURIComponent(rawSlug),
+        };
+      } catch {
+        return { section: "proyectos", projectSlug: null };
+      }
+    }
+  }
+  return { section: "home", projectSlug: null };
+}
+
+function getSafeHistoryState(): CanvasHistoryState {
+  if (typeof window === "undefined") return {};
+  const state = window.history.state;
+  return state && typeof state === "object"
+    ? (state as CanvasHistoryState)
+    : {};
+}
+
+function syncBrowserUrl(path: string, title?: string) {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname !== path) {
+    window.history.pushState(
+      { ...getSafeHistoryState(), __title890: title },
+      "",
+      path
+    );
+  }
+  if (title) {
+    document.title = title;
+  }
+}
+
 interface CanvasContextValue {
   activeSection: SectionId;
   navigateTo: (section: SectionId) => void;
@@ -32,7 +108,7 @@ interface CanvasContextValue {
 interface ProjectsViewContextValue {
   activeProjectSlug: string | null;
   selectedCategory: CategoryId | null;
-  openProject: (slug: string) => void;
+  openProject: (slug: string, pageTitle?: string) => void;
   closeProject: () => void;
   setSelectedCategory: (category: CategoryId | null) => void;
 }
@@ -50,16 +126,29 @@ const SocialDockContext = createContext<SocialDockContextValue | undefined>(
   undefined
 );
 
-export function CanvasProvider({ children }: { children: React.ReactNode }) {
-  const [activeSection, setActiveSectionState] = useState<SectionId>("home");
+export function CanvasProvider({
+  children,
+  initialSection = "home",
+  initialProjectSlug = null,
+}: {
+  children: React.ReactNode;
+  initialSection?: SectionId;
+  initialProjectSlug?: string | null;
+}) {
+  const [activeSection, setActiveSectionState] =
+    useState<SectionId>(initialSection);
   const [activeProjectSlug, setActiveProjectSlug] = useState<string | null>(
-    null
+    initialProjectSlug
   );
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(
     null
   );
-  const [socialDockPhase, setSocialDockPhase] =
-    useState<SocialDockPhase>("corner");
+  const [socialDockPhase, setSocialDockPhase] = useState<SocialDockPhase>(
+    initialSection === "contacto" ? "docked" : "corner"
+  );
+
+  const activeSectionRef = useRef<SectionId>(initialSection);
+  const projectTitleMapRef = useRef<Map<string, string>>(new Map());
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const contactoPaneRef = useRef<HTMLDivElement | null>(null);
   const socialSlotRefs = useRef<Record<SocialChannelId, HTMLElement | null>>({
@@ -77,10 +166,65 @@ export function CanvasProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => clearPendingReset, [clearPendingReset]);
 
+  // guarda el titulo inicial ssr en history.state y en memoria para restaurarlo al navegar atras/adelante
+  useEffect(() => {
+    const initialTitle = document.title;
+    if (initialProjectSlug && initialTitle) {
+      projectTitleMapRef.current.set(initialProjectSlug, initialTitle);
+    }
+    const current = getSafeHistoryState();
+    if (!current.__title890 && initialTitle) {
+      window.history.replaceState(
+        { ...current, __title890: initialTitle },
+        "",
+        window.location.pathname + window.location.search + window.location.hash
+      );
+    }
+  }, [initialProjectSlug]);
+
+  // sincroniza el lienzo espacial al usar los botones atras/adelante del navegador
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      clearPendingReset();
+      const parsed = parseLocationPath(window.location.pathname);
+      activeSectionRef.current = parsed.section;
+      setActiveSectionState(parsed.section);
+      setActiveProjectSlug(parsed.projectSlug);
+      if (parsed.section === "home") {
+        setSelectedCategory(null);
+      }
+
+      const stateTitle =
+        event.state && typeof event.state === "object"
+          ? (event.state as CanvasHistoryState).__title890
+          : undefined;
+
+      if (parsed.projectSlug) {
+        const cachedTitle =
+          projectTitleMapRef.current.get(parsed.projectSlug) || stateTitle;
+        document.title = cachedTitle || SECTION_DOCUMENT_TITLES.proyectos;
+      } else {
+        document.title = SECTION_DOCUMENT_TITLES[parsed.section];
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [clearPendingReset]);
+
   const navigateTo = useCallback(
     (section: SectionId) => {
       clearPendingReset();
+      activeSectionRef.current = section;
       setActiveSectionState(section);
+      if (section !== "home") {
+        setActiveProjectSlug(null);
+        setSelectedCategory(null);
+      }
+      syncBrowserUrl(
+        buildSectionPath(section, null),
+        SECTION_DOCUMENT_TITLES[section]
+      );
 
       // limpia estado de proyectos al terminar el desplazamiento de regreso al home
       if (section === "home") {
@@ -98,12 +242,24 @@ export function CanvasProvider({ children }: { children: React.ReactNode }) {
     navigateTo("home");
   }, [navigateTo]);
 
-  const openProject = useCallback((slug: string) => {
+  const openProject = useCallback((slug: string, pageTitle?: string) => {
+    // evita secuestrar la url si el usuario ya salio de proyectos durante el fade
+    if (activeSectionRef.current !== "proyectos") return;
+    if (pageTitle) {
+      projectTitleMapRef.current.set(slug, pageTitle);
+    }
     setActiveProjectSlug(slug);
+    syncBrowserUrl(buildSectionPath("proyectos", slug), pageTitle);
   }, []);
 
   const closeProject = useCallback(() => {
+    // evita sobrescribir la url si el usuario navego fuera de proyectos durante el fade
+    if (activeSectionRef.current !== "proyectos") return;
     setActiveProjectSlug(null);
+    syncBrowserUrl(
+      buildSectionPath("proyectos", null),
+      SECTION_DOCUMENT_TITLES.proyectos
+    );
   }, []);
 
   const registerContactoPane = useCallback((el: HTMLDivElement | null) => {

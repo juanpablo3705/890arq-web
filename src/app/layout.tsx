@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono } from "next/font/google";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildGlobalStudioSchema, ROOT_METADATA } from "@/lib/seo";
 import "./globals.css";
 
 // pesos regulares preloaded para el render inicial
@@ -21,11 +23,7 @@ const ibmPlexMonoBoldItalic = IBM_Plex_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "890 ARQ — Arquitectura / Construcción / Tasación / Diseño",
-  description:
-    "Oficina de arquitectura, construcción y gestión normativa municipal en la Región de Valparaíso, Chile.",
-};
+export const metadata: Metadata = ROOT_METADATA;
 
 export default function RootLayout({
   children,
@@ -38,6 +36,7 @@ export default function RootLayout({
       className={`${ibmPlexMono.variable} ${ibmPlexMonoBoldItalic.variable} h-full antialiased`}
     >
       <body className="h-full overflow-hidden bg-white text-black font-mono">
+        <JsonLd data={buildGlobalStudioSchema()} />
         {children}
       </body>
     </html>
