@@ -78,6 +78,7 @@ function ContactoDirectChannels() {
 export function ContactoSection() {
   const formRef = useRef<HTMLFormElement>(null);
   const startedAtRef = useRef<number>(0);
+  const pendingFocusFieldRef = useRef<keyof ContactFormPayload | null>(null);
   const [formData, setFormData] =
     useState<ContactFormPayload>(INITIAL_FORM_STATE);
   const [honeypot, setHoneypot] = useState("");
@@ -93,6 +94,16 @@ export function ContactoSection() {
   useEffect(() => {
     startedAtRef.current = Date.now();
   }, []);
+
+  // enfoca el primer campo invalido cuando los inputs vuelven a estar habilitados
+  useEffect(() => {
+    if (isSending || !pendingFocusFieldRef.current) return;
+    const firstKey = pendingFocusFieldRef.current;
+    pendingFocusFieldRef.current = null;
+    formRef.current
+      ?.querySelector<HTMLElement>(`[name="${firstKey}"]`)
+      ?.focus();
+  }, [isSending, fieldErrors]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -110,17 +121,6 @@ export function ContactoSection() {
     }
   };
 
-  const focusFirstInvalidField = (
-    errors: Partial<Record<keyof ContactFormPayload, string>>
-  ) => {
-    const firstKey = CONTACT_FIELD_ORDER.find((key) => Boolean(errors[key]));
-    if (!firstKey) return;
-    const el = formRef.current?.querySelector<HTMLElement>(
-      `[name="${firstKey}"]`
-    );
-    el?.focus();
-  };
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSending(true);
@@ -136,10 +136,11 @@ export function ContactoSection() {
 
       if (!result.success) {
         if (result.fieldErrors) {
+          pendingFocusFieldRef.current =
+            CONTACT_FIELD_ORDER.find((key) =>
+              Boolean(result.fieldErrors?.[key])
+            ) ?? null;
           setFieldErrors(result.fieldErrors);
-          requestAnimationFrame(() => {
-            focusFirstInvalidField(result.fieldErrors ?? {});
-          });
         }
         setStatusMessage({
           type: "error",

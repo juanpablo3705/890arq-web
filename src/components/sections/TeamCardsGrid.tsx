@@ -21,7 +21,6 @@ export function TeamCardsGrid({ members }: { members: TeamMember[] }) {
             key={member.id}
             type="button"
             aria-pressed={isFlipped}
-            aria-label={`${member.name}, ${member.role}`}
             data-flipped={isFlipped ? "true" : "false"}
             onClick={() => toggleCard(member.id)}
             className="flip-card block w-full aspect-square border border-black bg-transparent p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-4"
@@ -30,7 +29,7 @@ export function TeamCardsGrid({ members }: { members: TeamMember[] }) {
               <span className="flip-card-front block overflow-hidden">
                 <Image
                   src={member.src}
-                  alt={member.alt}
+                  alt=""
                   width={1122}
                   height={1122}
                   loading="lazy"
