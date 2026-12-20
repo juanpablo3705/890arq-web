@@ -66,13 +66,16 @@ export function SpatialCanvas({
     return () => clearTimeout(timer);
   }, [activeSection]);
 
+  const isMoving = activeSection !== settledSection;
   const isPaneIdle = (section: SectionId) =>
     activeSection !== section || settledSection !== section;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-white">
       <div
-        className={`relative w-screen h-screen transition-transform duration-[1050ms] motion-reduce:duration-0 ease-[cubic-bezier(0.22,1,0.36,1)] ${SECTION_TRANSFORMS[activeSection]}`}
+        className={`relative w-screen h-screen transition-transform duration-[1050ms] motion-reduce:duration-0 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isMoving ? "will-change-transform" : ""
+        } ${SECTION_TRANSFORMS[activeSection]}`}
       >
         {/* centro (0, 0): home */}
         <div

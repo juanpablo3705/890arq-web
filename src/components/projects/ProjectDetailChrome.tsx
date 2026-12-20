@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { CATEGORY_THEMES, PROJECTS_DATA } from "@/data/projects";
+import { CATEGORY_THEMES } from "@/data/project-categories";
+import { PROJECTS_DATA } from "@/data/projects";
 import {
   CategoryTheme,
   ProjectItem,
@@ -16,7 +18,29 @@ const LightboxLoupe = dynamic(
   { ssr: false }
 );
 
-export interface ResolvedProjectMeta {
+const SUPABASE_ORIGIN = (() => {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+})();
+
+export const PROJECT_IMAGE_SIZES = {
+  FULL: "(min-width: 1248px) 1120px, (min-width: 768px) calc(100vw - 8rem), calc(100vw - 3rem)",
+  HALF: "(min-width: 1248px) 544px, (min-width: 768px) calc(50vw - 5rem), calc(100vw - 3rem)",
+  COL_8:
+    "(min-width: 1248px) 733px, (min-width: 1024px) 62vw, (min-width: 768px) calc(100vw - 8rem), calc(100vw - 3rem)",
+  COL_7:
+    "(min-width: 1248px) 637px, (min-width: 1024px) 54vw, (min-width: 768px) calc(100vw - 8rem), calc(100vw - 3rem)",
+  COL_5:
+    "(min-width: 1248px) 446px, (min-width: 1024px) 38vw, (min-width: 768px) calc(100vw - 8rem), calc(100vw - 3rem)",
+} as const;
+
+interface ResolvedProjectMeta {
   project: ProjectItem;
   theme: CategoryTheme;
 }
@@ -41,14 +65,14 @@ interface ProjectNavBarProps {
 }
 
 // barra superior de retorno en fichas de proyecto
-export function ProjectTopBar({ theme, onBack }: ProjectNavBarProps) {
+function ProjectTopBar({ theme, onBack }: ProjectNavBarProps) {
   return (
     <header className="mb-12 w-full">
       <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={onBack}
-          style={{ "--link-hover": theme.hoverAccent } as React.CSSProperties}
+          style={{ "--link-hover": theme.hoverAccent }}
           className="project-bar-link font-mono text-xs tracking-tight cursor-pointer whitespace-nowrap"
         >
           &lt; Volver a proyectos
@@ -61,7 +85,7 @@ export function ProjectTopBar({ theme, onBack }: ProjectNavBarProps) {
 }
 
 // pie de retorno comun de fichas de proyecto
-export function ProjectBackLink({ theme, onBack }: ProjectNavBarProps) {
+function ProjectBackLink({ theme, onBack }: ProjectNavBarProps) {
   return (
     <footer className="mt-12 w-full">
       <div aria-hidden="true" className="h-px bg-black w-full" />
@@ -70,7 +94,7 @@ export function ProjectBackLink({ theme, onBack }: ProjectNavBarProps) {
         <button
           type="button"
           onClick={onBack}
-          style={{ "--link-hover": theme.hoverAccent } as React.CSSProperties}
+          style={{ "--link-hover": theme.hoverAccent }}
           className="project-bar-link font-mono text-xs tracking-tight cursor-pointer whitespace-nowrap"
         >
           &lt; Volver a proyectos
@@ -95,6 +119,13 @@ export function ProjectPageShell({
   const [zoomed, setZoomed] = useState<ProjectMediaItem | null>(null);
   const [loupeZoom, setLoupeZoom] = useState<number>(2.6);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // adelanta dns y tls hacia supabase storage antes de abrir la lupa en alta resolucion
+  useEffect(() => {
+    if (SUPABASE_ORIGIN) {
+      preconnect(SUPABASE_ORIGIN);
+    }
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -172,7 +203,7 @@ export function ProjectPageShell({
 }
 
 // franja vertical de tipologia
-export function ProjectVerticalTag({
+function ProjectVerticalTag({
   label,
   theme,
 }: {
@@ -193,7 +224,7 @@ export function ProjectVerticalTag({
 }
 
 // caja numerica de proyecto
-export function ProjectCodeBadge({
+function ProjectCodeBadge({
   code,
   theme,
 }: {
@@ -265,6 +296,7 @@ export function ProjectFigure({
   theme,
   verticalTag,
   priority = false,
+  sizes = PROJECT_IMAGE_SIZES.FULL,
   aspectClass,
   cover = false,
   hideCaption = false,
@@ -275,6 +307,7 @@ export function ProjectFigure({
   theme?: CategoryTheme;
   verticalTag?: string;
   priority?: boolean;
+  sizes?: string;
   aspectClass?: string;
   cover?: boolean;
   hideCaption?: boolean;
@@ -298,7 +331,7 @@ export function ProjectFigure({
         height={item.height}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
-        sizes="(min-width: 1120px) 1120px, 100vw"
+        sizes={sizes}
         className={`block w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.015] ${
           aspectClass
             ? `${aspectClass} ${cover ? "object-cover" : "object-contain"}`

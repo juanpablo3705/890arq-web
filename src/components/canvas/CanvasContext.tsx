@@ -9,39 +9,46 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { CategoryId, SectionId } from "@/types/domain";
-import { SocialChannelId } from "./socialChannels";
+import {
+  CategoryId,
+  SectionId,
+  SocialChannelId,
+  SocialDockPhase,
+} from "@/types/domain";
 
 // duracion maestra del desplazamiento del lienzo en cruz (sincronizada en todo el sitio)
 export const CANVAS_TRANSITION_MS = 1050;
 
-export type SocialDockPhase =
-  | "corner"
-  | "flying-to-contacto"
-  | "docked"
-  | "flying-to-corner";
-
-// estado global del lienzo espacial
 interface CanvasContextValue {
   activeSection: SectionId;
-  activeProjectSlug: string | null;
-  selectedCategory: CategoryId | null;
-  socialDockPhase: SocialDockPhase;
-  setActiveSection: (section: SectionId) => void;
   navigateTo: (section: SectionId) => void;
   goHome: () => void;
-  setActiveProjectSlug: (slug: string | null) => void;
-  openProject: (slug: string) => void;
-  closeProject: () => void;
-  setSelectedCategory: (category: CategoryId | null) => void;
-  setSocialDockPhase: (phase: SocialDockPhase) => void;
   registerContactoPane: (el: HTMLDivElement | null) => void;
   getContactoPane: () => HTMLDivElement | null;
   registerSocialSlot: (id: SocialChannelId, el: HTMLElement | null) => void;
   getSocialSlot: (id: SocialChannelId) => HTMLElement | null;
 }
 
+interface ProjectsViewContextValue {
+  activeProjectSlug: string | null;
+  selectedCategory: CategoryId | null;
+  openProject: (slug: string) => void;
+  closeProject: () => void;
+  setSelectedCategory: (category: CategoryId | null) => void;
+}
+
+interface SocialDockContextValue {
+  socialDockPhase: SocialDockPhase;
+  setSocialDockPhase: (phase: SocialDockPhase) => void;
+}
+
 const CanvasContext = createContext<CanvasContextValue | undefined>(undefined);
+const ProjectsViewContext = createContext<ProjectsViewContextValue | undefined>(
+  undefined
+);
+const SocialDockContext = createContext<SocialDockContextValue | undefined>(
+  undefined
+);
 
 export function CanvasProvider({ children }: { children: React.ReactNode }) {
   const [activeSection, setActiveSectionState] = useState<SectionId>("home");
@@ -117,20 +124,11 @@ export function CanvasProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const contextValue = useMemo<CanvasContextValue>(
+  const navValue = useMemo<CanvasContextValue>(
     () => ({
       activeSection,
-      activeProjectSlug,
-      selectedCategory,
-      socialDockPhase,
-      setActiveSection: navigateTo,
       navigateTo,
       goHome,
-      setActiveProjectSlug,
-      openProject,
-      closeProject,
-      setSelectedCategory,
-      setSocialDockPhase,
       registerContactoPane,
       getContactoPane,
       registerSocialSlot,
@@ -138,13 +136,8 @@ export function CanvasProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       activeSection,
-      activeProjectSlug,
-      selectedCategory,
-      socialDockPhase,
       navigateTo,
       goHome,
-      openProject,
-      closeProject,
       registerContactoPane,
       getContactoPane,
       registerSocialSlot,
@@ -152,9 +145,32 @@ export function CanvasProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  const projectsValue = useMemo<ProjectsViewContextValue>(
+    () => ({
+      activeProjectSlug,
+      selectedCategory,
+      openProject,
+      closeProject,
+      setSelectedCategory,
+    }),
+    [activeProjectSlug, selectedCategory, openProject, closeProject]
+  );
+
+  const socialDockValue = useMemo<SocialDockContextValue>(
+    () => ({
+      socialDockPhase,
+      setSocialDockPhase,
+    }),
+    [socialDockPhase]
+  );
+
   return (
-    <CanvasContext.Provider value={contextValue}>
-      {children}
+    <CanvasContext.Provider value={navValue}>
+      <ProjectsViewContext.Provider value={projectsValue}>
+        <SocialDockContext.Provider value={socialDockValue}>
+          {children}
+        </SocialDockContext.Provider>
+      </ProjectsViewContext.Provider>
     </CanvasContext.Provider>
   );
 }
@@ -163,6 +179,22 @@ export function useCanvas() {
   const context = useContext(CanvasContext);
   if (!context) {
     throw new Error("usecanvas debe usarse dentro de canvasprovider");
+  }
+  return context;
+}
+
+export function useProjectsView() {
+  const context = useContext(ProjectsViewContext);
+  if (!context) {
+    throw new Error("useprojectsview debe usarse dentro de canvasprovider");
+  }
+  return context;
+}
+
+export function useSocialDock() {
+  const context = useContext(SocialDockContext);
+  if (!context) {
+    throw new Error("usesocialdock debe usarse dentro de canvasprovider");
   }
   return context;
 }

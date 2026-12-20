@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
 import {
+  PROJECT_IMAGE_SIZES,
   ProjectFigure,
   ProjectLayoutProps,
   ProjectSpecsList,
@@ -54,15 +53,31 @@ export function PanoramicEssayLayout({
             <>
               <ProjectFigure item={rest[1]} onZoom={onZoom} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                <ProjectFigure item={rest[0]} onZoom={onZoom} />
-                <ProjectFigure item={rest[2]} onZoom={onZoom} />
+                <ProjectFigure
+                  item={rest[0]}
+                  sizes={PROJECT_IMAGE_SIZES.HALF}
+                  onZoom={onZoom}
+                />
+                <ProjectFigure
+                  item={rest[2]}
+                  sizes={PROJECT_IMAGE_SIZES.HALF}
+                  onZoom={onZoom}
+                />
               </div>
             </>
           ) : rest.length === 4 ? (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                <ProjectFigure item={rest[0]} onZoom={onZoom} />
-                <ProjectFigure item={rest[1]} onZoom={onZoom} />
+                <ProjectFigure
+                  item={rest[0]}
+                  sizes={PROJECT_IMAGE_SIZES.HALF}
+                  onZoom={onZoom}
+                />
+                <ProjectFigure
+                  item={rest[1]}
+                  sizes={PROJECT_IMAGE_SIZES.HALF}
+                  onZoom={onZoom}
+                />
               </div>
               <ProjectFigure item={rest[2]} onZoom={onZoom} />
               <ProjectFigure item={rest[3]} onZoom={onZoom} />
@@ -76,6 +91,11 @@ export function PanoramicEssayLayout({
                   <ProjectFigure
                     key={item.path}
                     item={item}
+                    sizes={
+                      isWideSingle
+                        ? PROJECT_IMAGE_SIZES.FULL
+                        : PROJECT_IMAGE_SIZES.HALF
+                    }
                     onZoom={onZoom}
                     className={isWideSingle ? "md:col-span-2" : ""}
                   />

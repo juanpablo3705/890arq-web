@@ -1,7 +1,8 @@
 import React from "react";
 import Image from "next/image";
 import { ConceptNetwork } from "./ConceptNetwork";
-import { TeamCardsGrid, TeamMember } from "./TeamCardsGrid";
+import { TeamCardsGrid } from "./TeamCardsGrid";
+import { TeamMember } from "@/types/domain";
 
 interface ServicePillar {
   prefix: string;
@@ -121,7 +122,7 @@ export function OficinaSection() {
                 width={1024}
                 height={683}
                 loading="lazy"
-                sizes="(min-width: 1024px) 620px, 100vw"
+                sizes="(min-width: 1248px) 625px, (min-width: 1024px) 52vw, (min-width: 768px) calc(100vw - 8rem), calc(100vw - 3rem)"
                 className="block w-full h-auto aspect-[3/2] object-cover grayscale"
               />
             </div>

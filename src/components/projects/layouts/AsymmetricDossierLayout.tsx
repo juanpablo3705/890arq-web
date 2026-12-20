@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
 import {
+  PROJECT_IMAGE_SIZES,
   ProjectFigure,
   ProjectLayoutProps,
   ProjectSpecsList,
@@ -32,6 +31,7 @@ export function AsymmetricDossierLayout({
               theme={theme}
               verticalTag={project.category}
               priority
+              sizes={PROJECT_IMAGE_SIZES.COL_8}
               onZoom={onZoom}
             />
           </div>
@@ -54,6 +54,11 @@ export function AsymmetricDossierLayout({
               <ProjectFigure
                 key={item.path}
                 item={item}
+                sizes={
+                  isFullWidth
+                    ? PROJECT_IMAGE_SIZES.FULL
+                    : PROJECT_IMAGE_SIZES.HALF
+                }
                 onZoom={onZoom}
                 className={isFullWidth ? "md:col-span-2" : ""}
               />

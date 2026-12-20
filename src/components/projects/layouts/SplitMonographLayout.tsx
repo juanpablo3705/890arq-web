@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
 import {
+  PROJECT_IMAGE_SIZES,
   ProjectFigure,
   ProjectLayoutProps,
   ProjectSpecsList,
@@ -26,6 +25,7 @@ export function SplitMonographLayout({
               theme={theme}
               verticalTag={project.category}
               priority
+              sizes={PROJECT_IMAGE_SIZES.COL_5}
               onZoom={onZoom}
             />
           </div>
@@ -43,7 +43,13 @@ export function SplitMonographLayout({
             </div>
           </div>
 
-          {secondary && <ProjectFigure item={secondary} onZoom={onZoom} />}
+          {secondary && (
+            <ProjectFigure
+              item={secondary}
+              sizes={PROJECT_IMAGE_SIZES.COL_7}
+              onZoom={onZoom}
+            />
+          )}
         </div>
       </div>
 
@@ -59,6 +65,9 @@ export function SplitMonographLayout({
               <ProjectFigure
                 key={item.path}
                 item={item}
+                sizes={
+                  isWide ? PROJECT_IMAGE_SIZES.FULL : PROJECT_IMAGE_SIZES.HALF
+                }
                 onZoom={onZoom}
                 className={isWide ? "md:col-span-2" : ""}
               />

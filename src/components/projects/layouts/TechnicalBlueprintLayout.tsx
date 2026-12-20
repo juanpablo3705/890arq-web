@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
 import {
+  PROJECT_IMAGE_SIZES,
   ProjectFigure,
   ProjectLayoutProps,
   ProjectSpecsList,
@@ -26,6 +25,7 @@ export function TechnicalBlueprintLayout({
               theme={theme}
               verticalTag={project.category}
               priority
+              sizes={PROJECT_IMAGE_SIZES.HALF}
               onZoom={onZoom}
             />
           </div>
@@ -51,6 +51,9 @@ export function TechnicalBlueprintLayout({
               <ProjectFigure
                 key={item.path}
                 item={item}
+                sizes={
+                  isFull ? PROJECT_IMAGE_SIZES.FULL : PROJECT_IMAGE_SIZES.HALF
+                }
                 onZoom={onZoom}
                 className={isFull ? "md:col-span-2" : ""}
               />

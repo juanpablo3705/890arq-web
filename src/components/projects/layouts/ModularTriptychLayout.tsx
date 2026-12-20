@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
 import {
+  PROJECT_IMAGE_SIZES,
   ProjectFigure,
   ProjectLayoutProps,
   ProjectSpecsList,
@@ -55,7 +54,12 @@ export function ModularTriptychLayout({
       {companions.length > 1 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           {companions.map((item) => (
-            <ProjectFigure key={item.path} item={item} onZoom={onZoom} />
+            <ProjectFigure
+              key={item.path}
+              item={item}
+              sizes={PROJECT_IMAGE_SIZES.HALF}
+              onZoom={onZoom}
+            />
           ))}
         </div>
       )}

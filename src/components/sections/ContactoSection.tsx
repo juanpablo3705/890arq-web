@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ContactFormPayload } from "@/types/domain";
 import {
   CONTACT_FIELD_ORDER,
   CONTACT_SUBJECTS,
+  ContactFormPayload,
   isContactField,
-} from "@/lib/validators";
+} from "@/types/domain";
 import { sendContactAction } from "@/actions/send-contact";
-import { useCanvas } from "@/components/canvas/CanvasContext";
+import { useCanvas, useSocialDock } from "@/components/canvas/CanvasContext";
 import {
   CONTACTO_CHANNEL_ORDER,
   SOCIAL_CHANNELS,
@@ -24,9 +24,58 @@ const INITIAL_FORM_STATE: ContactFormPayload = {
   mensaje: "",
 };
 
+// canales acoplados aislados para no re-renderizar el formulario durante el vuelo de iconos
+function ContactoDirectChannels() {
+  const { registerSocialSlot } = useCanvas();
+  const { socialDockPhase } = useSocialDock();
+  const isDocked = socialDockPhase === "docked";
+
+  return (
+    <aside
+      aria-label="Canales directos de contacto"
+      className="lg:col-span-4 lg:pt-[22px]"
+    >
+      <ul role="list" className="flex flex-col items-start gap-5">
+        {CONTACTO_CHANNEL_ORDER.map((id) => {
+          const channel = SOCIAL_CHANNELS[id];
+          return (
+            <li key={id} className="w-full">
+              <a
+                href={channel.href}
+                target={channel.external ? "_blank" : undefined}
+                rel={channel.external ? "noopener noreferrer" : undefined}
+                aria-hidden={!isDocked}
+                tabIndex={isDocked ? undefined : -1}
+                className={`group inline-flex items-center gap-4 focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-4 ${
+                  isDocked ? "pointer-events-auto" : "pointer-events-none"
+                }`}
+              >
+                <span
+                  ref={(el) => registerSocialSlot(id, el)}
+                  className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 bg-black text-white flex items-center justify-center transition-colors duration-200 group-hover:bg-[#E60000] ${
+                    isDocked ? "opacity-100" : "opacity-0"
+                  }`}
+                >
+                  <SocialChannelIcon id={id} />
+                </span>
+
+                <span
+                  data-visible={isDocked ? "true" : "false"}
+                  className="contacto-channel-label font-mono text-xs leading-[1.4] text-black group-hover:text-[#E60000]"
+                >
+                  {channel.contactoLabel}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </aside>
+  );
+}
+
 // vista de contacto con columna acoplada para accesos directos y combobox de asunto
 export function ContactoSection() {
-  const { socialDockPhase, registerSocialSlot } = useCanvas();
   const formRef = useRef<HTMLFormElement>(null);
   const startedAtRef = useRef<number>(0);
   const [formData, setFormData] =
@@ -44,8 +93,6 @@ export function ContactoSection() {
   useEffect(() => {
     startedAtRef.current = Date.now();
   }, []);
-
-  const isDocked = socialDockPhase === "docked";
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -244,7 +291,7 @@ export function ContactoSection() {
                   *
                 </span>
               </label>
-              <div className="site-select-wrap relative">
+              <div className="relative">
                 <select
                   id="contacto-asunto"
                   name="asunto"
@@ -430,46 +477,7 @@ export function ContactoSection() {
           </form>
 
           {/* columna derecha donde aterrizan los 3 iconos y se revelan sus textos */}
-          <aside
-            aria-label="Canales directos de contacto"
-            className="lg:col-span-4 lg:pt-[22px]"
-          >
-            <ul role="list" className="flex flex-col items-start gap-5">
-              {CONTACTO_CHANNEL_ORDER.map((id) => {
-                const channel = SOCIAL_CHANNELS[id];
-                return (
-                  <li key={id} className="w-full">
-                    <a
-                      href={channel.href}
-                      target={channel.external ? "_blank" : undefined}
-                      rel={channel.external ? "noopener noreferrer" : undefined}
-                      aria-hidden={!isDocked}
-                      tabIndex={isDocked ? undefined : -1}
-                      className={`group inline-flex items-center gap-4 focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-4 ${
-                        isDocked ? "pointer-events-auto" : "pointer-events-none"
-                      }`}
-                    >
-                      <span
-                        ref={(el) => registerSocialSlot(id, el)}
-                        className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 bg-black text-white flex items-center justify-center transition-colors duration-200 group-hover:bg-[#E60000] ${
-                          isDocked ? "opacity-100" : "opacity-0"
-                        }`}
-                      >
-                        <SocialChannelIcon id={id} />
-                      </span>
-
-                      <span
-                        data-visible={isDocked ? "true" : "false"}
-                        className="contacto-channel-label font-mono text-xs leading-[1.4] text-black group-hover:text-[#E60000]"
-                      >
-                        {channel.contactoLabel}
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
+          <ContactoDirectChannels />
         </div>
       </div>
     </section>

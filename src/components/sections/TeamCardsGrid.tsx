@@ -2,15 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-
-export interface TeamMember {
-  id: string;
-  src: string;
-  alt: string;
-  name: string;
-  credentials: string[];
-  role: string;
-}
+import { TeamMember } from "@/types/domain";
 
 // tarjetas giratorias 3d del equipo
 export function TeamCardsGrid({ members }: { members: TeamMember[] }) {

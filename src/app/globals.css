@@ -37,10 +37,15 @@ body {
   font-family: var(--font-ibm-plex-mono), monospace;
 }
 
+.italic {
+  font-family: var(--font-ibm-plex-mono-italic), var(--font-ibm-plex-mono), monospace;
+}
+
 /* marco espacial unificado para todo el sitio */
 .site-scroll-pane {
   --scrollbar-thumb: #737373;
   --scrollbar-track: #ffffff;
+  contain: layout style;
   scrollbar-gutter: stable both-edges;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -127,10 +132,6 @@ body {
   border-bottom-color: var(--link-hover, #e60000);
 }
 
-.site-inline-link--flush {
-  padding-inline-start: 0;
-}
-
 .site-inline-link:focus-visible {
   outline: 2px solid #000000;
   outline-offset: 3px;
@@ -174,8 +175,9 @@ body {
   }
 }
 
-/* franja vertical rotada compartida con tarjetas de proyectos */
-.site-vertical-tag {
+/* franja vertical rotada compartida con tarjetas y fichas de proyectos */
+.site-vertical-tag,
+.project-vertical-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -184,6 +186,9 @@ body {
   padding: 9px 5px;
   font-size: 11px;
   line-height: 1;
+}
+
+.site-vertical-tag {
   letter-spacing: 0.01em;
 }
 
@@ -338,17 +343,6 @@ body {
       transform var(--motion-fade-in) var(--motion-ease-out),
       filter var(--motion-fade-in) var(--motion-ease-out),
       color 200ms ease;
-  }
-}
-
-@media (forced-colors: active) {
-  .site-vertical-tag {
-    border: 1px solid CanvasText;
-  }
-
-  .site-select,
-  .site-select::picker(select) {
-    border-color: CanvasText;
   }
 }
 
@@ -633,16 +627,8 @@ body {
 }
 
 .project-vertical-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
   background-color: var(--cat-bg);
   color: var(--cat-fg);
-  padding: 9px 5px;
-  font-size: 11px;
-  line-height: 1;
 }
 
 .project-id-box {
@@ -675,7 +661,6 @@ body {
 @container (min-width: 310px) {
   .project-vertical-tag {
     font-size: 12px;
-    padding: 9px 5px;
   }
 
   .project-card-title {
@@ -689,15 +674,21 @@ body {
 
 /* soporte de alto contraste del sistema (forced colors) */
 @media (forced-colors: active) {
+  .site-vertical-tag,
+  .project-vertical-tag {
+    border: 1px solid CanvasText;
+  }
+
+  .site-select,
+  .site-select::picker(select) {
+    border-color: CanvasText;
+  }
+
   .project-filter-btn[aria-pressed="true"] {
     background-color: Highlight;
     color: HighlightText;
     border-color: Highlight;
     outline: 2px solid Highlight;
-  }
-
-  .project-vertical-tag {
-    border: 1px solid CanvasText;
   }
 }
 
@@ -742,7 +733,7 @@ body {
 
   .project-card-reveal {
     animation: project-card-reveal var(--motion-fade-in) var(--motion-ease-out)
-      var(--card-delay, 0ms) both;
+      var(--card-delay, 0ms) backwards;
   }
 }
 

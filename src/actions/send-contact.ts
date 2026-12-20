@@ -3,8 +3,12 @@
 import { headers } from "next/headers";
 import { Resend } from "resend";
 import { supabase } from "@/lib/supabase";
-import { contactSchema, isContactField } from "@/lib/validators";
-import { ContactFormPayload, ContactSubmissionPayload } from "@/types/domain";
+import { contactSchema } from "@/lib/validators";
+import {
+  ContactFormPayload,
+  ContactSubmissionPayload,
+  isContactField,
+} from "@/types/domain";
 
 export interface SendContactResponse {
   success: boolean;
@@ -23,6 +27,14 @@ interface RateLimitEntry {
 }
 
 const rateLimitStore = new Map<string, RateLimitEntry>();
+let cachedResend: { key: string; client: Resend } | null = null;
+
+function getResendClient(apiKey: string): Resend {
+  if (!cachedResend || cachedResend.key !== apiKey) {
+    cachedResend = { key: apiKey, client: new Resend(apiKey) };
+  }
+  return cachedResend.client;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -104,7 +116,7 @@ function isRateLimited(ip: string, now: number): boolean {
   return false;
 }
 
-// valida, filtra spam, respalda en supabase y envia correo con resend
+// valida, filtra spam y ejecuta en paralelo el respaldo en supabase y el envio por resend
 export async function sendContactAction(
   payload: ContactSubmissionPayload
 ): Promise<SendContactResponse> {
@@ -183,22 +195,20 @@ export async function sendContactAction(
 
   const data = parsed.data;
 
-  // respaldo en supabase tolerante a fallos
-  try {
-    await supabase.from("contact_messages").insert({
+  const backupTask = Promise.resolve(
+    supabase.from("contact_messages").insert({
       nombre: data.nombre,
       correo: data.correo,
       asunto: data.asunto,
       telefono: data.telefono,
       comuna: data.comuna,
       mensaje: data.mensaje,
-    });
-  } catch {
-    // continua con el envio de correo si falla el respaldo en bd
-  }
+    })
+  );
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
+    await Promise.allSettled([backupTask]);
     return {
       success: false,
       message:
@@ -249,32 +259,34 @@ export async function sendContactAction(
     </div>
   `;
 
-  try {
-    const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({
+  const [, emailOutcome] = await Promise.allSettled([
+    backupTask,
+    getResendClient(apiKey).emails.send({
       from: fromEmail,
       to: [receiverEmail],
       replyTo: data.correo,
       subject: `[890 ARQ] ${sanitizeHeaderValue(data.asunto)} - ${sanitizeHeaderValue(data.nombre)}`,
       html: htmlContent,
-    });
+    }),
+  ]);
 
-    if (error) {
-      return {
-        success: false,
-        message:
-          "No fue posible enviar el mensaje en este momento. Inténtalo de nuevo o escríbenos por nuestros canales directos.",
-      };
-    }
-
-    return {
-      success: true,
-      message: "Mensaje enviado con éxito. Te responderemos a la brevedad.",
-    };
-  } catch {
+  if (emailOutcome.status === "rejected") {
     return {
       success: false,
       message: "Ocurrió un error al enviar el mensaje. Intenta nuevamente.",
     };
   }
+
+  if (emailOutcome.value.error) {
+    return {
+      success: false,
+      message:
+        "No fue posible enviar el mensaje en este momento. Inténtalo de nuevo o escríbenos por nuestros canales directos.",
+    };
+  }
+
+  return {
+    success: true,
+    message: "Mensaje enviado con éxito. Te responderemos a la brevedad.",
+  };
 }

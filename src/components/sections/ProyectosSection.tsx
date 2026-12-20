@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { CATEGORIES, CATEGORY_THEMES, PROJECTS_DATA } from "@/data/projects";
-import { CategoryId } from "@/types/domain";
-import { useCanvas } from "@/components/canvas/CanvasContext";
+import { CATEGORIES, CATEGORY_THEMES } from "@/data/project-categories";
+import { CategoryId, ProjectCardItem } from "@/types/domain";
+import { useCanvas, useProjectsView } from "@/components/canvas/CanvasContext";
 
 // tiempos sincronizados con --motion-fade-out (240ms) y --motion-fade-in (520ms) de globals.css
 const FADE_OUT_MS = 240;
@@ -28,15 +28,19 @@ function prefersReducedMotion() {
 }
 
 // seccion de proyectos con filtro secuencial escalonado y transicion a detalle
-export function ProyectosSection() {
+export function ProyectosSection({
+  projects,
+}: {
+  projects: ProjectCardItem[];
+}) {
+  const { activeSection } = useCanvas();
   const {
-    activeSection,
     activeProjectSlug,
     selectedCategory,
     openProject,
     closeProject,
     setSelectedCategory,
-  } = useCanvas();
+  } = useProjectsView();
 
   const sectionRef = useRef<HTMLElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -75,8 +79,8 @@ export function ProyectosSection() {
     const nextCategory = selectedCategory === category ? null : category;
     const visibleCount =
       nextCategory === null
-        ? PROJECTS_DATA.length
-        : PROJECTS_DATA.filter((p) => p.category === nextCategory).length;
+        ? projects.length
+        : projects.filter((p) => p.category === nextCategory).length;
 
     const announcement =
       nextCategory === null
@@ -170,12 +174,13 @@ export function ProyectosSection() {
     }, FADE_OUT_MS);
   };
 
-  const visibleProjects =
-    displayedCategory === null
-      ? PROJECTS_DATA
-      : PROJECTS_DATA.filter(
-          (project) => project.category === displayedCategory
-        );
+  const visibleProjects = useMemo(
+    () =>
+      displayedCategory === null
+        ? projects
+        : projects.filter((project) => project.category === displayedCategory),
+    [projects, displayedCategory]
+  );
 
   return (
     <section
@@ -205,13 +210,11 @@ export function ProyectosSection() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => handleSelectCategory(category)}
-                      style={
-                        {
-                          "--cat-bg": theme.highlightBg,
-                          "--cat-fg": theme.highlightText,
-                          "--cat-hover": theme.hoverAccent,
-                        } as React.CSSProperties
-                      }
+                      style={{
+                        "--cat-bg": theme.highlightBg,
+                        "--cat-fg": theme.highlightText,
+                        "--cat-hover": theme.hoverAccent,
+                      }}
                       className="project-filter-btn font-mono text-xs tracking-tight cursor-pointer whitespace-nowrap"
                     >
                       {category}
@@ -242,28 +245,22 @@ export function ProyectosSection() {
                   <li
                     key={project.id}
                     className={
-                      revealKey > 0
-                        ? "project-card-item project-card-reveal"
-                        : "project-card-item"
+                      revealKey > 0 ? "project-card-reveal" : undefined
                     }
                     style={
-                      revealKey > 0
-                        ? ({
-                            "--card-delay": `${delayMs}ms`,
-                          } as React.CSSProperties)
+                      revealKey > 0 && delayMs > 0
+                        ? { "--card-delay": `${delayMs}ms` }
                         : undefined
                     }
                   >
                     <article
                       className="project-card flex items-start gap-[7px]"
-                      style={
-                        {
-                          "--cat-bg": theme.highlightBg,
-                          "--cat-fg": theme.highlightText,
-                          "--cat-box-border": theme.boxBorder,
-                          "--cat-box-text": theme.boxText,
-                        } as React.CSSProperties
-                      }
+                      style={{
+                        "--cat-bg": theme.highlightBg,
+                        "--cat-fg": theme.highlightText,
+                        "--cat-box-border": theme.boxBorder,
+                        "--cat-box-text": theme.boxText,
+                      }}
                     >
                       {/* franja vertical izquierda con nombre y color de categoria */}
                       <span className="project-vertical-tag font-mono font-normal tracking-[0.01em] whitespace-nowrap select-none shrink-0">
@@ -279,7 +276,7 @@ export function ProyectosSection() {
                             width={900}
                             height={900}
                             loading={
-                              activeSection === "proyectos" && idx < 9
+                              activeSection === "proyectos" && idx < 6
                                 ? "eager"
                                 : "lazy"
                             }

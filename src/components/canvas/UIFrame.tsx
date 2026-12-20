@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { CANVAS_TRANSITION_MS, useCanvas } from "./CanvasContext";
+import {
+  CANVAS_TRANSITION_MS,
+  useCanvas,
+  useSocialDock,
+} from "./CanvasContext";
+import { SocialChannelId } from "@/types/domain";
 import {
   CONTACTO_CHANNEL_ORDER,
   SOCIAL_CHANNELS,
   SocialChannelIcon,
-  SocialChannelId,
 } from "./socialChannels";
 
 const FLIGHT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -32,11 +36,10 @@ export function UIFrame() {
   const {
     activeSection,
     goHome,
-    socialDockPhase,
-    setSocialDockPhase,
     getContactoPane,
     getSocialSlot,
   } = useCanvas();
+  const { socialDockPhase, setSocialDockPhase } = useSocialDock();
 
   const prevSectionRef = useRef(activeSection);
   const phaseRef = useRef(socialDockPhase);

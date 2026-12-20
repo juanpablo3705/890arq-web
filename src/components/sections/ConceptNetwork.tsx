@@ -3,9 +3,9 @@
 import React, { useEffect, useRef } from "react";
 import { useCanvas } from "@/components/canvas/CanvasContext";
 
-export type ConceptTier = "hub" | "primary" | "sub";
+type ConceptTier = "hub" | "primary" | "sub";
 
-export interface ConceptNode {
+interface ConceptNode {
   id: string;
   label: string;
   x: number;

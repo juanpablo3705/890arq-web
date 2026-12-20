@@ -1,31 +1,7 @@
 import { z } from "zod";
-import { ContactFormPayload } from "@/types/domain";
+import { CONTACT_SUBJECTS } from "@/types/domain";
 
-export const CONTACT_SUBJECTS = [
-  "Proyecto de Arquitectura / Diseño",
-  "Construcción / Ejecución de Obra",
-  "Tramitación Municipal",
-  "Otro",
-] as const;
-
-export const CONTACT_FIELD_ORDER: ReadonlyArray<keyof ContactFormPayload> = [
-  "nombre",
-  "correo",
-  "asunto",
-  "telefono",
-  "comuna",
-  "mensaje",
-];
-
-const CONTACT_FIELD_SET = new Set<string>(CONTACT_FIELD_ORDER);
-
-export function isContactField(
-  value: unknown
-): value is keyof ContactFormPayload {
-  return typeof value === "string" && CONTACT_FIELD_SET.has(value);
-}
-
-// esquema zod para validar el formulario de contacto con cotas estrictas
+// esquema exclusivo de servidor para validar el formulario de contacto
 export const contactSchema = z.object({
   nombre: z
     .string()
@@ -57,5 +33,3 @@ export const contactSchema = z.object({
     .min(10, "El mensaje debe tener al menos 10 caracteres.")
     .max(3000, "El mensaje no puede superar los 3000 caracteres."),
 });
-
-export type ContactInput = z.infer<typeof contactSchema>;

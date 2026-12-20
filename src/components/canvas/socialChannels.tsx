@@ -1,14 +1,5 @@
 import React from "react";
-
-export type SocialChannelId = "mail" | "whatsapp" | "instagram";
-
-export interface SocialChannel {
-  id: SocialChannelId;
-  href: string;
-  external: boolean;
-  cornerAriaLabel: string;
-  contactoLabel: string;
-}
+import { SocialChannel, SocialChannelId } from "@/types/domain";
 
 // canales de contacto compartidos entre el marco fijo y la vista contacto
 export const SOCIAL_CHANNELS: Record<SocialChannelId, SocialChannel> = {

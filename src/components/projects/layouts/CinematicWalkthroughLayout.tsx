@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
 import {
+  PROJECT_IMAGE_SIZES,
   ProjectFigure,
   ProjectLayoutProps,
   ProjectSpecsList,
@@ -51,6 +50,7 @@ export function CinematicWalkthroughLayout({
           <ProjectFigure
             key={item.path}
             item={item}
+            sizes={PROJECT_IMAGE_SIZES.HALF}
             hideCaption
             onZoom={onZoom}
           />
