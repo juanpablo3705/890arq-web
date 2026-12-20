@@ -1,0 +1,292 @@
+import { afterEach, describe, expect, it } from "vitest";
+import sitemap from "@/app/sitemap";
+import { CATEGORIES, CATEGORY_THEMES } from "@/data/project-categories";
+import { PROJECTS_DATA } from "@/data/projects";
+import {
+  buildContactoPageSchema,
+  buildCotizacionesPageSchema,
+  buildGlobalStudioSchema,
+  buildHomePageSchema,
+  buildOficinaPageSchema,
+  buildProjectMetadata,
+  buildProjectSchema,
+  buildProjectsIndexSchema,
+  getSiteUrl,
+  serializeJsonLd,
+} from "@/lib/seo";
+import { getStorageUrl } from "@/lib/storage";
+import { ProjectLayoutVariant } from "@/types/domain";
+
+const SUPPORTED_LAYOUTS: ReadonlySet<ProjectLayoutVariant> = new Set([
+  "panoramic-essay",
+  "asymmetric-dossier",
+  "atelier-diptych",
+  "split-monograph",
+  "cinematic-walkthrough",
+  "blueprint-atlas",
+  "minimal-plate",
+  "technical-blueprint",
+  "modular-triptych",
+]);
+
+function assertValidHttpUrl(raw: string, context: string) {
+  expect(raw, `${context} no debe estar vacia`).toBeTruthy();
+  const parsed = new URL(raw);
+  expect(["http:", "https:"]).toContain(parsed.protocol);
+  expect(parsed.pathname, `${context} no debe tener barras dobles`).not.toMatch(
+    /\/\//
+  );
+}
+
+// verifica recursivamente ausencia de valores undefined o cadenas "undefined"
+function assertNoUndefinedDeep(value: unknown, path = "root") {
+  expect(value, `${path} no puede ser undefined`).not.toBeUndefined();
+  if (typeof value === "string") {
+    expect(value, `${path} no debe contener 'undefined'`).not.toContain(
+      "undefined"
+    );
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) =>
+      assertNoUndefinedDeep(item, `${path}[${idx}]`)
+    );
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const [key, nested] of Object.entries(value)) {
+      assertNoUndefinedDeep(nested, `${path}.${key}`);
+    }
+  }
+}
+
+describe("integridad de storage, catalogo, sitemap y seo", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  describe("storage.ts", () => {
+    it("construye urls publicas validas y respeta urls absolutas", () => {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = "https://demo.supabase.co/";
+      expect(getStorageUrl("")).toBe("");
+      expect(getStorageUrl("https://cdn.ejemplo.cl/foto.webp")).toBe(
+        "https://cdn.ejemplo.cl/foto.webp"
+      );
+      expect(getStorageUrl("/portadas/01.webp")).toBe(
+        "https://demo.supabase.co/storage/v1/object/public/proyectos-media/portadas/01.webp"
+      );
+
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      expect(getStorageUrl("portadas/02.webp")).toBe(
+        "https://placeholder.supabase.co/storage/v1/object/public/proyectos-media/portadas/02.webp"
+      );
+    });
+  });
+
+  describe("catalogo de 30 proyectos y categorias", () => {
+    it("contiene exactamente 30 proyectos con slugs, ids y codigos unicos", () => {
+      expect(PROJECTS_DATA).toHaveLength(30);
+
+      const slugs = new Set(PROJECTS_DATA.map((p) => p.slug));
+      const ids = new Set(PROJECTS_DATA.map((p) => p.id));
+      const codes = new Set(PROJECTS_DATA.map((p) => p.code));
+
+      expect(slugs.size).toBe(30);
+      expect(ids.size).toBe(30);
+      expect(codes.size).toBe(30);
+
+      for (const project of PROJECTS_DATA) {
+        expect(project.slug).toMatch(/^proyecto-\d{2}$/);
+      }
+    });
+
+    it("valida categorias, temas, los 9 layouts soportados y portadas/galerias", () => {
+      const validCategories = new Set(CATEGORIES);
+      expect(CATEGORIES).toHaveLength(5);
+
+      for (const category of CATEGORIES) {
+        const theme = CATEGORY_THEMES[category];
+        expect(theme).toBeDefined();
+        expect(theme.highlightBg).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(theme.highlightText).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(theme.boxBorder).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(theme.boxText).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(theme.hoverAccent).toMatch(/^#[0-9A-F]{6}$/i);
+      }
+
+      for (const project of PROJECTS_DATA) {
+        expect(validCategories.has(project.category)).toBe(true);
+        expect(SUPPORTED_LAYOUTS.has(project.layout)).toBe(true);
+        assertValidHttpUrl(project.thumbnail, `${project.slug}.thumbnail`);
+
+        expect(project.title.trim().length).toBeGreaterThan(0);
+        expect(project.name.trim().length).toBeGreaterThan(0);
+        expect(project.location.trim().length).toBeGreaterThan(0);
+        expect(project.cardLocation.trim().length).toBeGreaterThan(0);
+        expect(project.area.trim().length).toBeGreaterThan(0);
+        expect(project.caseDescription.trim().length).toBeGreaterThan(20);
+        expect(project.specs.length).toBeGreaterThan(0);
+
+        for (const spec of project.specs) {
+          expect(spec.label.trim().length).toBeGreaterThan(0);
+          expect(spec.value.trim().length).toBeGreaterThan(0);
+        }
+
+        for (const media of project.gallery) {
+          expect(media.path.trim().length).toBeGreaterThan(0);
+          assertValidHttpUrl(media.url, `${project.slug}:${media.path}`);
+          expect(media.alt.trim().length).toBeGreaterThan(0);
+          expect(media.width).toBeGreaterThan(0);
+          expect(media.height).toBeGreaterThan(0);
+        }
+      }
+    });
+  });
+
+  describe("sitemap.ts", () => {
+    it("genera las 35 rutas esperadas sin duplicados ni urls malformadas", () => {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://890arq.cl";
+      const entries = sitemap();
+
+      expect(entries).toHaveLength(5 + PROJECTS_DATA.length);
+
+      const urls = entries.map((entry) => entry.url);
+      expect(new Set(urls).size).toBe(entries.length);
+
+      const expectedStatic = [
+        "https://890arq.cl/",
+        "https://890arq.cl/proyectos",
+        "https://890arq.cl/oficina",
+        "https://890arq.cl/contacto",
+        "https://890arq.cl/cotizaciones",
+      ];
+      for (const expected of expectedStatic) {
+        expect(urls).toContain(expected);
+      }
+
+      for (const project of PROJECTS_DATA) {
+        const expectedUrl = `https://890arq.cl/proyectos/${project.slug}`;
+        const entry = entries.find((item) => item.url === expectedUrl);
+        expect(entry, `falta ruta en sitemap: ${expectedUrl}`).toBeDefined();
+        expect(entry?.images?.length).toBeGreaterThan(0);
+        expect(entry?.images).toContain(project.thumbnail);
+        expect(new Set(entry?.images).size).toBe(entry?.images?.length);
+      }
+
+      for (const entry of entries) {
+        assertValidHttpUrl(entry.url, "sitemap.url");
+        for (const img of entry.images ?? []) {
+          assertValidHttpUrl(img, `sitemap.image:${entry.url}`);
+        }
+      }
+    });
+  });
+
+  describe("seo.ts y generadores JSON-LD", () => {
+    it("resuelve getSiteUrl con prioridad NEXT_PUBLIC_SITE_URL > VERCEL > fallback", () => {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://custom.890arq.cl/path";
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = "preview.vercel.app";
+      expect(getSiteUrl()).toBe("https://custom.890arq.cl");
+
+      process.env.NEXT_PUBLIC_SITE_URL = "url-invalida";
+      expect(getSiteUrl()).toBe("https://preview.vercel.app");
+
+      delete process.env.NEXT_PUBLIC_SITE_URL;
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      expect(getSiteUrl()).toBe("https://890arq.cl");
+    });
+
+    it("serializa JSON-LD escapando etiquetas y separadores unicode", () => {
+      const serialized = serializeJsonLd({
+        name: "890 </script><script>alert(1)</script>\u2028\u2029",
+      });
+      expect(serialized).not.toContain("</script>");
+      expect(serialized).not.toContain("\u2028");
+      expect(serialized).not.toContain("\u2029");
+      expect(serialized).toContain("\\u003c/script>");
+      expect(() => JSON.parse(serialized)).not.toThrow();
+    });
+
+    it("genera esquemas globales y de secciones validos sin undefined", () => {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://890arq.cl";
+
+      const schemas = [
+        { name: "global", data: buildGlobalStudioSchema() },
+        { name: "home", data: buildHomePageSchema() },
+        {
+          name: "proyectosIndex",
+          data: buildProjectsIndexSchema(PROJECTS_DATA),
+        },
+        { name: "oficina", data: buildOficinaPageSchema() },
+        { name: "contacto", data: buildContactoPageSchema() },
+        { name: "cotizaciones", data: buildCotizacionesPageSchema() },
+      ];
+
+      for (const { name, data } of schemas) {
+        assertNoUndefinedDeep(data, name);
+        expect(data["@context"]).toBe("https://schema.org");
+
+        const roundTripped = JSON.parse(serializeJsonLd(data));
+        expect(roundTripped["@context"]).toBe("https://schema.org");
+      }
+
+      const indexGraph = buildProjectsIndexSchema(PROJECTS_DATA)[
+        "@graph"
+      ] as Array<Record<string, unknown>>;
+      const itemList = indexGraph.find((node) => node["@type"] === "ItemList");
+      expect(itemList?.numberOfItems).toBe(30);
+    });
+
+    it("genera JSON-LD y metadatos Open Graph consistentes para los 30 proyectos", () => {
+      process.env.NEXT_PUBLIC_SITE_URL = "https://890arq.cl";
+
+      for (const project of PROJECTS_DATA) {
+        const schema = buildProjectSchema(project);
+        const metadata = buildProjectMetadata(project);
+
+        assertNoUndefinedDeep(schema, `${project.slug}.schema`);
+        expect(schema["@context"]).toBe("https://schema.org");
+
+        const serialized = serializeJsonLd(schema);
+        expect(serialized).not.toContain("ArchitecturalStructure");
+        expect(() => JSON.parse(serialized)).not.toThrow();
+
+        const graph = schema["@graph"] as Array<Record<string, unknown>>;
+        const webPage = graph.find((node) => node["@type"] === "WebPage");
+        const work = graph.find((node) => node["@type"] === "CreativeWork");
+        const breadcrumb = graph.find(
+          (node) => node["@type"] === "BreadcrumbList"
+        );
+
+        expect(webPage).toBeDefined();
+        expect(work).toBeDefined();
+        expect(breadcrumb).toBeDefined();
+
+        expect("additionalProperty" in (work ?? {})).toBe(false);
+        const place = work?.contentLocation as Record<string, unknown>;
+        expect(place?.["@type"]).toBe("Place");
+        expect(Array.isArray(place?.additionalProperty)).toBe(true);
+        expect((place?.additionalProperty as unknown[]).length).toBe(
+          project.specs.length
+        );
+
+        const ogImages = metadata.openGraph?.images;
+        const firstOg = Array.isArray(ogImages) ? ogImages[0] : ogImages;
+        const firstOgUrl =
+          typeof firstOg === "string"
+            ? firstOg
+            : firstOg instanceof URL
+              ? firstOg.toString()
+              : firstOg?.url?.toString();
+
+        const primaryImage = webPage?.primaryImageOfPage as { url?: string };
+        expect(primaryImage?.url).toBe(firstOgUrl);
+        expect(metadata.alternates?.canonical).toBe(
+          `/proyectos/${project.slug}`
+        );
+      }
+    });
+  });
+});
