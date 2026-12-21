@@ -85,20 +85,23 @@ describe("integridad de storage, catalogo, sitemap y seo", () => {
     });
   });
 
-  describe("catalogo de 30 proyectos y categorias", () => {
-    it("contiene exactamente 30 proyectos con slugs, ids y codigos unicos", () => {
-      expect(PROJECTS_DATA).toHaveLength(30);
+  describe("catalogo de proyectos y categorias", () => {
+    it("contiene proyectos con slugs, ids y codigos unicos en formato valido", () => {
+      const total = PROJECTS_DATA.length;
+      expect(total).toBeGreaterThan(0);
 
       const slugs = new Set(PROJECTS_DATA.map((p) => p.slug));
       const ids = new Set(PROJECTS_DATA.map((p) => p.id));
       const codes = new Set(PROJECTS_DATA.map((p) => p.code));
 
-      expect(slugs.size).toBe(30);
-      expect(ids.size).toBe(30);
-      expect(codes.size).toBe(30);
+      expect(slugs.size).toBe(total);
+      expect(ids.size).toBe(total);
+      expect(codes.size).toBe(total);
 
       for (const project of PROJECTS_DATA) {
-        expect(project.slug).toMatch(/^proyecto-\d{2}$/);
+        // acepta slugs kebab-case escalables (proyecto-01, proyecto-100 o nombres semanticos)
+        expect(project.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+        expect(project.code.trim().length).toBeGreaterThan(0);
       }
     });
 
@@ -146,7 +149,7 @@ describe("integridad de storage, catalogo, sitemap y seo", () => {
   });
 
   describe("sitemap.ts", () => {
-    it("genera las 35 rutas esperadas sin duplicados ni urls malformadas", () => {
+    it("genera todas las rutas esperadas sin duplicados ni urls malformadas", () => {
       process.env.NEXT_PUBLIC_SITE_URL = "https://890arq.cl";
       const entries = sitemap();
 
@@ -236,10 +239,10 @@ describe("integridad de storage, catalogo, sitemap y seo", () => {
         "@graph"
       ] as Array<Record<string, unknown>>;
       const itemList = indexGraph.find((node) => node["@type"] === "ItemList");
-      expect(itemList?.numberOfItems).toBe(30);
+      expect(itemList?.numberOfItems).toBe(PROJECTS_DATA.length);
     });
 
-    it("genera JSON-LD y metadatos Open Graph consistentes para los 30 proyectos", () => {
+    it("genera JSON-LD y metadatos Open Graph consistentes para todo el catalogo", () => {
       process.env.NEXT_PUBLIC_SITE_URL = "https://890arq.cl";
 
       for (const project of PROJECTS_DATA) {

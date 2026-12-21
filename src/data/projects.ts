@@ -19,7 +19,7 @@ function media(
   };
 }
 
-// catalogo oficial de 30 proyectos
+// catalogo oficial de proyectos
 export const PROJECTS_DATA: ProjectItem[] = [
   {
     id: "proyecto-01",

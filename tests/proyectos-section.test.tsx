@@ -99,7 +99,7 @@ describe("ProyectosSection", () => {
     setReducedMotion(false);
   });
 
-  it("renderiza los 5 filtros desmarcados y las 30 tarjetas del catalogo", () => {
+  it("renderiza los 5 filtros desmarcados y todas las tarjetas del catalogo", () => {
     renderProyectos();
 
     for (const category of CATEGORIES) {
@@ -107,13 +107,14 @@ describe("ProyectosSection", () => {
       expect(btn).toHaveAttribute("aria-pressed", "false");
     }
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(30);
+    expect(screen.getAllByRole("listitem")).toHaveLength(PROJECT_CARDS.length);
   });
 
   it("filtra por tipologia con anuncio accesible y deselecciona al segundo click", () => {
     vi.useFakeTimers();
     renderProyectos();
 
+    const total = PROJECT_CARDS.length;
     const archCount = PROJECT_CARDS.filter(
       (p) => p.category === "Arquitectura"
     ).length;
@@ -122,7 +123,11 @@ describe("ProyectosSection", () => {
     fireEvent.click(archBtn);
     expect(archBtn).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByText(`Filtrado por Arquitectura: ${archCount} proyectos`)
+      screen.getByText(
+        `Filtrado por Arquitectura: ${archCount} ${
+          archCount === 1 ? "proyecto" : "proyectos"
+        }`
+      )
     ).toBeInTheDocument();
 
     act(() => {
@@ -130,17 +135,17 @@ describe("ProyectosSection", () => {
     });
     expect(screen.getAllByRole("listitem")).toHaveLength(archCount);
 
-    // segundo click limpia el filtro y devuelve las 30 obras
+    // segundo click limpia el filtro y devuelve todas las obras del catalogo
     fireEvent.click(archBtn);
     expect(archBtn).toHaveAttribute("aria-pressed", "false");
     expect(
-      screen.getByText("Mostrando todos los proyectos (30)")
+      screen.getByText(`Mostrando todos los proyectos (${total})`)
     ).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(250);
     });
-    expect(screen.getAllByRole("listitem")).toHaveLength(30);
+    expect(screen.getAllByRole("listitem")).toHaveLength(total);
   });
 
   it("abre y cierra una ficha de proyecto respetando prefers-reduced-motion sin retraso", async () => {
@@ -165,6 +170,6 @@ describe("ProyectosSection", () => {
     fireEvent.click(screen.getByRole("button", { name: /volver a proyectos/i }));
     expect(window.location.pathname).toBe("/proyectos");
     expect(document.title).toBe("Proyectos | 890 ARQ");
-    expect(screen.getAllByRole("listitem")).toHaveLength(30);
+    expect(screen.getAllByRole("listitem")).toHaveLength(PROJECT_CARDS.length);
   });
 });

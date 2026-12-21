@@ -189,7 +189,7 @@ export const HOME_METADATA: Metadata = buildPageMetadata({
 export const PROYECTOS_METADATA: Metadata = buildPageMetadata({
   title: "Proyectos",
   description:
-    "Portafolio de 30 obras y proyectos de 890 ARQ en la Región de Valparaíso y Chile: arquitectura, regularización municipal, construcción, especialidades técnicas y viviendas modulares.",
+    "Portafolio de obras y proyectos de 890 ARQ en la Región de Valparaíso y Chile: arquitectura, regularización municipal, construcción, especialidades técnicas y viviendas modulares.",
   path: "/proyectos",
   keywords: [
     "proyectos arquitectura Valparaíso",
@@ -517,7 +517,7 @@ export function buildHomePageSchema(): Record<string, unknown> {
   };
 }
 
-// schema.org de coleccion e indice de los 30 proyectos
+// schema.org de coleccion e indice del catalogo de proyectos
 export function buildProjectsIndexSchema(
   projects: ProjectItem[]
 ): Record<string, unknown> {

@@ -1,5 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { PROJECTS_DATA } from "../src/data/projects";
+
+// toma un proyecto real con galeria desde el catalogo para no depender de un slug fijo
+const SAMPLE_PROJECT =
+  PROJECTS_DATA.find((item) => item.gallery.length > 0) ?? PROJECTS_DATA[0];
+const SAMPLE_PROJECT_PATH = `/proyectos/${SAMPLE_PROJECT.slug}`;
 
 test.describe("navegacion espacial, filtros y accesibilidad", () => {
   test("navega desde el home hacia proyectos, filtra tipologias y vuelve al inicio", async ({
@@ -32,7 +38,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
   test("sincroniza url y titulo en entrada directa ssr a proyecto y boton atras", async ({
     page,
   }) => {
-    await page.goto("/proyectos/proyecto-12");
+    await page.goto(SAMPLE_PROJECT_PATH);
     const initialTitle = await page.title();
     expect(initialTitle).toContain("| 890 ARQ");
 
@@ -60,7 +66,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     await expect(page).toHaveTitle("Proyectos | 890 ARQ");
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/proyectos\/proyecto-12$/);
+    await expect(page).toHaveURL(new RegExp(`${SAMPLE_PROJECT_PATH}$`));
     await expect(page).toHaveTitle(initialTitle);
   });
 
@@ -118,7 +124,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     const routes = [
       "/",
       "/proyectos",
-      "/proyectos/proyecto-12",
+      SAMPLE_PROJECT_PATH,
       "/oficina",
       "/contacto",
       "/cotizaciones",

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { PROJECTS_DATA } from "@/data/projects";
 import { DEFAULT_OG_IMAGE_PATH, toAbsoluteUrl } from "@/lib/seo";
 
-// mapa dinamico del sitio con las secciones principales y los 30 proyectos del catalogo
+// mapa dinamico del sitio con las secciones principales y el catalogo de proyectos
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   const studioImage = toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH);

@@ -10,7 +10,7 @@ import { CotizacionesSection } from "@/components/sections/CotizacionesSection";
 import { PROJECTS_DATA } from "@/data/projects";
 import { ProjectCardItem, SectionId } from "@/types/domain";
 
-// proyecta en servidor solo los metadatos de tarjeta para no enviar las 30 memorias completas al js inicial
+// proyecta en servidor solo los metadatos de tarjeta para no enviar las memorias completas al js inicial
 const PROJECT_CARDS: ProjectCardItem[] = PROJECTS_DATA.map(
   ({
     id,
