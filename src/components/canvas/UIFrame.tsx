@@ -14,7 +14,7 @@ import {
 } from "./socialChannels";
 
 const FLIGHT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const STAGGER_STEP_MS = Math.round(CANVAS_TRANSITION_MS * 0.05);
+const STAGGER_STEP_MS = 35;
 
 const ENTER_DELAYS: Record<SocialChannelId, number> = {
   mail: 0,
@@ -28,9 +28,9 @@ const EXIT_DELAYS: Record<SocialChannelId, number> = {
   mail: STAGGER_STEP_MS * 2,
 };
 
-// vuelo acotado para aterrizar exactamente junto al final del desplazamiento del lienzo
-const FLIGHT_TO_CONTACTO_MS = CANVAS_TRANSITION_MS - ENTER_DELAYS.instagram;
-const FLIGHT_TO_CORNER_MS = CANVAS_TRANSITION_MS - EXIT_DELAYS.mail;
+// cada icono ajusta su duracion al retraso escalonado para aterrizar en sincronia exacta con el lienzo
+const ENTER_LANDING_MS = CANVAS_TRANSITION_MS;
+const EXIT_LANDING_MS = CANVAS_TRANSITION_MS;
 
 // marco fijo con logo superior y botones sociales coreografiados hacia contacto
 export function UIFrame() {
@@ -72,7 +72,6 @@ export function UIFrame() {
     if (activeSection !== "contacto" && prevSection !== "contacto") return;
 
     let raf1 = 0;
-    let raf2 = 0;
     let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
     const prefersReduced =
@@ -122,28 +121,30 @@ export function UIFrame() {
             };
           }
 
+          // inicia el vuelo gpu en el mismo frame del lienzo para evitar retrasos de aterrizaje
+          for (const id of CONTACTO_CHANNEL_ORDER) {
+            const el = floatingLinkRefs.current[id];
+            const delta = deltas[id];
+            if (!el || !delta) continue;
+
+            const delay = ENTER_DELAYS[id];
+            const duration = Math.max(120, ENTER_LANDING_MS - delay);
+            el.style.willChange = "transform";
+            el.style.transition = `transform ${duration}ms ${FLIGHT_EASING} ${delay}ms, background-color 200ms ease`;
+            el.style.transform = `translate3d(${delta.dx}px, ${delta.dy}px, 0)`;
+          }
+
           raf1 = requestAnimationFrame(() => {
             setSocialDockPhase("flying-to-contacto");
+          });
 
+          doneTimer = setTimeout(() => {
             for (const id of CONTACTO_CHANNEL_ORDER) {
               const el = floatingLinkRefs.current[id];
-              const delta = deltas[id];
-              if (!el || !delta) continue;
-
-              el.style.willChange = "transform";
-              el.style.transition = `transform ${FLIGHT_TO_CONTACTO_MS}ms ${FLIGHT_EASING} ${ENTER_DELAYS[id]}ms, background-color 200ms ease`;
-              el.style.transform = `translate3d(${delta.dx}px, ${delta.dy}px, 0)`;
+              if (el) el.style.willChange = "auto";
             }
-
-            const totalEnterMs = FLIGHT_TO_CONTACTO_MS + ENTER_DELAYS.instagram;
-            doneTimer = setTimeout(() => {
-              for (const id of CONTACTO_CHANNEL_ORDER) {
-                const el = floatingLinkRefs.current[id];
-                if (el) el.style.willChange = "auto";
-              }
-              setSocialDockPhase("docked");
-            }, totalEnterMs);
-          });
+            setSocialDockPhase("docked");
+          }, ENTER_LANDING_MS);
         }
       }
     } else if (prevSection === "contacto") {
@@ -184,34 +185,38 @@ export function UIFrame() {
             floatEl.style.willChange = "transform";
             floatEl.style.transform = `translate3d(${delta.dx}px, ${delta.dy}px, 0)`;
           }
+
+          // fuerza un unico reflow para fijar el origen antes de iniciar el regreso en este frame
+          const firstEl = floatingLinkRefs.current[CONTACTO_CHANNEL_ORDER[0]];
+          if (firstEl) {
+            void firstEl.offsetWidth;
+          }
+        }
+
+        for (const id of CONTACTO_CHANNEL_ORDER) {
+          const el = floatingLinkRefs.current[id];
+          if (!el) continue;
+
+          const delay = EXIT_DELAYS[id];
+          const duration = Math.max(120, EXIT_LANDING_MS - delay);
+          el.style.willChange = "transform";
+          el.style.transition = `transform ${duration}ms ${FLIGHT_EASING} ${delay}ms, background-color 200ms ease`;
+          el.style.transform = "translate3d(0px, 0px, 0px)";
         }
 
         raf1 = requestAnimationFrame(() => {
           setSocialDockPhase("flying-to-corner");
-
-          raf2 = requestAnimationFrame(() => {
-            for (const id of CONTACTO_CHANNEL_ORDER) {
-              const el = floatingLinkRefs.current[id];
-              if (!el) continue;
-
-              el.style.willChange = "transform";
-              el.style.transition = `transform ${FLIGHT_TO_CORNER_MS}ms ${FLIGHT_EASING} ${EXIT_DELAYS[id]}ms, background-color 200ms ease`;
-              el.style.transform = "translate3d(0px, 0px, 0px)";
-            }
-
-            const totalExitMs = FLIGHT_TO_CORNER_MS + EXIT_DELAYS.mail;
-            doneTimer = setTimeout(() => {
-              clearInlineTransforms();
-              setSocialDockPhase("corner");
-            }, totalExitMs);
-          });
         });
+
+        doneTimer = setTimeout(() => {
+          clearInlineTransforms();
+          setSocialDockPhase("corner");
+        }, EXIT_LANDING_MS);
       }
     }
 
     return () => {
       if (raf1) cancelAnimationFrame(raf1);
-      if (raf2) cancelAnimationFrame(raf2);
       if (doneTimer) clearTimeout(doneTimer);
     };
   }, [activeSection, getContactoPane, getSocialSlot, setSocialDockPhase]);

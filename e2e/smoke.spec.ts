@@ -73,7 +73,9 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
   test("acopla los canales directos y expone el formulario en contacto", async ({
     page,
   }) => {
-    await page.goto("/contacto");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Contacto >" }).click();
+    await expect(page).toHaveURL(/\/contacto$/);
     await expect(page).toHaveTitle("Contacto | 890 ARQ");
 
     await expect(
@@ -88,6 +90,17 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     await expect(
       page.getByRole("link", { name: "Visitar Instagram @890.arq" })
     ).toBeVisible();
+
+    // verifica que las etiquetas acopladas queden completamente visibles tras aterrizar (850ms)
+    await page.waitForFunction(() => {
+      const labels = Array.from(
+        document.querySelectorAll(".contacto-channel-label")
+      );
+      return (
+        labels.length === 3 &&
+        labels.every((el) => el.getAttribute("data-visible") === "true")
+      );
+    });
   });
 
   test("devuelve 404 para slugs de proyectos inexistentes", async ({ page }) => {
@@ -210,7 +223,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
 
     expect(sawPendingZero).toBe(true);
     expect(sawReadyTransition).toBe(true);
-    expect(canvasTransitionDuration).toBe("0.5s");
+    expect(canvasTransitionDuration).toBe("0.85s");
   });
 
   test("respeta prefers-reduced-motion sin animaciones bloqueantes ni secuestro de scroll", async ({

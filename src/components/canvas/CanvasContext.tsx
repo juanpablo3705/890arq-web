@@ -16,8 +16,8 @@ import {
   SocialDockPhase,
 } from "@/types/domain";
 
-// duracion maestra del desplazamiento del lienzo en cruz (unificada a 500ms con los fades)
-export const CANVAS_TRANSITION_MS = 500;
+// duracion maestra del desplazamiento del lienzo en cruz (independiente de los fades de 500ms)
+export const CANVAS_TRANSITION_MS = 850;
 
 const SECTION_DOCUMENT_TITLES: Record<SectionId, string> = {
   home: "890 ARQ — Arquitectura, Construcción y Gestión Normativa en la Región de Valparaíso",
