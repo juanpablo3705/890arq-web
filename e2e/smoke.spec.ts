@@ -189,9 +189,14 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
       (entry) =>
         entry.state === "ready" && entry.transitionDuration === "0.5s"
     );
+    const canvasTransitionDuration = await page.evaluate(() => {
+      const canvasEl = document.querySelector("[data-spatial-canvas]");
+      return canvasEl ? getComputedStyle(canvasEl).transitionDuration : null;
+    });
 
     expect(sawPendingZero).toBe(true);
     expect(sawReadyTransition).toBe(true);
+    expect(canvasTransitionDuration).toBe("0.5s");
   });
 
   test("respeta prefers-reduced-motion sin animaciones bloqueantes ni secuestro de scroll", async ({
@@ -202,7 +207,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
 
     const metrics = await page.evaluate(() => {
       const fadeEl = document.querySelector(".site-initial-fade");
-      const canvasEl = document.querySelector(".site-initial-fade > div > div");
+      const canvasEl = document.querySelector("[data-spatial-canvas]");
       const fadeStyle = fadeEl ? getComputedStyle(fadeEl) : null;
       return {
         siteReveal: document.documentElement.dataset.siteReveal ?? null,

@@ -3,6 +3,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  CANVAS_TRANSITION_MS,
   CanvasProvider,
   useCanvas,
   useProjectsView,
@@ -61,7 +62,11 @@ describe("CanvasContext routing e historial", () => {
     document.title = "890 ARQ — Inicio";
   });
 
-  it("limpia el proyecto activo si el usuario vuelve al home y reingresa a proyectos antes de 1050ms", () => {
+  it("mantiene unificada la duracion del lienzo espacial en 500ms", () => {
+    expect(CANVAS_TRANSITION_MS).toBe(500);
+  });
+
+  it("limpia el proyecto activo si el usuario vuelve al home y reingresa a proyectos antes de 500ms", () => {
     renderWithInitial("home");
 
     fireEvent.click(screen.getByText("ir-proyectos"));
@@ -72,7 +77,7 @@ describe("CanvasContext routing e historial", () => {
     expect(screen.getByTestId("slug")).toHaveTextContent("proyecto-05");
     expect(document.title).toBe("Casa Ejemplo — Arquitectura | 890 ARQ");
 
-    // vuelve al home y reingresa de inmediato sin esperar el temporizador de 1050ms
+    // vuelve al home y reingresa de inmediato sin esperar el temporizador de 500ms
     fireEvent.click(screen.getByText("ir-home"));
     expect(window.location.pathname).toBe("/");
 

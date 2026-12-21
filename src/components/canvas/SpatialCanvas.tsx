@@ -73,7 +73,8 @@ export function SpatialCanvas({
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-white">
       <div
-        className={`relative w-screen h-screen transition-transform duration-[1050ms] motion-reduce:duration-0 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        data-spatial-canvas="true"
+        className={`relative w-screen h-screen transition-transform duration-500 motion-reduce:duration-0 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isMoving ? "will-change-transform" : ""
         } ${SECTION_TRANSFORMS[activeSection]}`}
       >

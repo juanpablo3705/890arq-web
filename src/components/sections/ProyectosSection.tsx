@@ -475,7 +475,7 @@ export function ProyectosSection({
                   key={activeProjectSlug}
                   slug={activeProjectSlug}
                   onBack={handleBackToGrid}
-                  animateEnter
+                  animateEnter={popstateFadeKey === 0}
                 />
               )
             )}
