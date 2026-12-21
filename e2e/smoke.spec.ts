@@ -41,8 +41,16 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     await zoomTrigger.click();
     const lightbox = page.locator("dialog.project-lightbox");
     await expect(lightbox).toBeVisible();
+    const openDuration = await lightbox.evaluate(
+      (el) => getComputedStyle(el).transitionDuration
+    );
+    expect(openDuration).toBe("0.5s");
     await lightbox.getByRole("button", { name: /cerrar/i }).click();
     await expect(lightbox).toBeHidden();
+    const closeDuration = await lightbox.evaluate(
+      (el) => getComputedStyle(el).transitionDuration
+    );
+    expect(closeDuration).toBe("0.5s");
 
     await page
       .getByRole("button", { name: /volver a proyectos/i })

@@ -104,7 +104,7 @@ function ProjectBackLink({ theme, onBack }: ProjectNavBarProps) {
   );
 }
 
-const LIGHTBOX_CLOSE_FALLBACK_MS = 320;
+const LIGHTBOX_CLOSE_FALLBACK_MS = 580;
 
 // envoltorio comun con cabecera, pie y visor modal de laminas
 export function ProjectPageShell({

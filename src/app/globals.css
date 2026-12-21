@@ -270,25 +270,9 @@ body {
     margin-block-start: 4px;
     font-family: var(--font-ibm-plex-mono), monospace;
     font-size: 0.8125rem;
-    opacity: 0;
-    transition-property: opacity, display, overlay;
-    transition-duration: var(--motion-fade-out);
-    transition-timing-function: ease-in;
-    transition-behavior: allow-discrete;
-  }
-
-  .site-select:open::picker(select) {
-    opacity: 1;
-    transition-duration: var(--motion-fade-in);
-    transition-timing-function: ease-in-out;
-
-    @starting-style {
-      opacity: 0;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .site-select::picker(select),
     .site-select::picker-icon {
       transition: none;
     }
@@ -388,15 +372,15 @@ body {
   }
 
   .logo-wave-top > span {
-    --wave-step: -0.32s;
+    --wave-step: -0.4s;
     --wave-offset: 0s;
-    animation: logo-swell 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation: logo-swell 3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   }
 
   .logo-wave-bottom > span {
-    --wave-step: -0.44s;
-    --wave-offset: -1.2s;
-    animation: logo-swell 3.1s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    --wave-step: -0.55s;
+    --wave-offset: -1.5s;
+    animation: logo-swell 3.9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   }
 
   .logo-wave-paused .logo-wave-top > span,
@@ -417,20 +401,20 @@ body {
       animation-delay: 0s;
     }
     .logo-wave-top > span:nth-child(2) {
-      animation-delay: -0.32s;
+      animation-delay: -0.4s;
     }
     .logo-wave-top > span:nth-child(3) {
-      animation-delay: -0.64s;
+      animation-delay: -0.8s;
     }
 
     .logo-wave-bottom > span:nth-child(1) {
-      animation-delay: -1.2s;
+      animation-delay: -1.5s;
     }
     .logo-wave-bottom > span:nth-child(2) {
-      animation-delay: -1.64s;
+      animation-delay: -2.05s;
     }
     .logo-wave-bottom > span:nth-child(3) {
-      animation-delay: -2.08s;
+      animation-delay: -2.6s;
     }
   }
 }
@@ -817,16 +801,16 @@ body {
   overscroll-behavior: contain;
   opacity: 0;
   transition-property: opacity, display, overlay;
-  transition-duration: var(--motion-fade-out);
-  transition-timing-function: ease-in;
+  transition-duration: var(--motion-fade-in);
+  transition-timing-function: ease-in-out;
   transition-behavior: allow-discrete;
 }
 
 .project-lightbox::backdrop {
   background-color: rgba(255, 255, 255, 0);
   transition-property: background-color, display, overlay;
-  transition-duration: var(--motion-fade-out);
-  transition-timing-function: ease-in;
+  transition-duration: var(--motion-fade-in);
+  transition-timing-function: ease-in-out;
   transition-behavior: allow-discrete;
 }
 

@@ -14,17 +14,18 @@ import {
 } from "./socialChannels";
 
 const FLIGHT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const STAGGER_STEP_MS = Math.round(CANVAS_TRANSITION_MS * 0.05);
 
 const ENTER_DELAYS: Record<SocialChannelId, number> = {
   mail: 0,
-  whatsapp: 45,
-  instagram: 90,
+  whatsapp: STAGGER_STEP_MS,
+  instagram: STAGGER_STEP_MS * 2,
 };
 
 const EXIT_DELAYS: Record<SocialChannelId, number> = {
   instagram: 0,
-  whatsapp: 45,
-  mail: 90,
+  whatsapp: STAGGER_STEP_MS,
+  mail: STAGGER_STEP_MS * 2,
 };
 
 // vuelo acotado para aterrizar exactamente junto al final del desplazamiento del lienzo
