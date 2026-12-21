@@ -2,7 +2,7 @@
 
 Repositorio de la segunda versión (v2.0) del portal corporativo y portafolio de proyectos de 890 ARQ; oficina de arquitectura, construcción y gestión normativa municipal en la Región de Valparaíso, Chile.
 
-Este proyecto corresponde a una reconstrucción integral desde cero de la plataforma web original (<a href="http://www.890arq.cl" target="_blank" rel="noopener noreferrer">www<span>.</span>890arq<span>.</span>cl <img src="public/images/external-link.svg" width="12" height="12" alt="" /></a>, dominio definitivo al que migrará esta versión), que operaba sobre un CMS monolítico en WordPress y PHP con Elementor y plugins de terceros.
+Este proyecto corresponde a una reconstrucción integral desde cero de la plataforma web original ([www.890arq.cl](http://www.890arq.cl), dominio definitivo al que migrará esta versión), que operaba sobre un CMS monolítico en WordPress y PHP con Elementor y plugins de terceros.
 
 Esta iteración v2.0 reemplaza esa base heredada por una arquitectura moderna orientada al rendimiento, tipado estático estricto, generación estática (SSG) y una interfaz concebida como un **lienzo espacial interactivo en cruz**. Desde el nodo central de inicio, la cámara se desplaza de forma fluida hacia los cuatro brazos cardinales sin recargas de página —manteniendo URLs indexables y sincronizadas con el historial del navegador— e integra una **sección unificada de Oficina y Servicios**, un **catálogo de 30 proyectos con 9 arquitecturas editoriales** servidos desde **Supabase Storage**, un módulo de contacto sobre **Server Actions** con respaldo en **PostgreSQL** y despacho vía **Resend**, **SEO técnico completo**, suite de pruebas automatizadas e integración continua en **GitHub Actions** con despliegue en **Vercel**.
 
@@ -10,8 +10,8 @@ Esta iteración v2.0 reemplaza esa base heredada por una arquitectura moderna or
 
 ### Enlaces:
 
-* **Producción actual:** <a href="https://890arq-web.vercel.app/" target="_blank" rel="noopener noreferrer">https<span>://</span>890arq-web<span>.</span>vercel<span>.</span>app/ <img src="public/images/external-link.svg" width="12" height="12" alt="" /></a>
-* **Dominio definitivo (sitio actual en migración):** <a href="http://www.890arq.cl" target="_blank" rel="noopener noreferrer">www<span>.</span>890arq<span>.</span>cl <img src="public/images/external-link.svg" width="12" height="12" alt="" /></a>
+* **Producción actual:** [https://890arq-web.vercel.app/](https://890arq-web.vercel.app/)
+* **Dominio definitivo (sitio actual en migración):** [www.890arq.cl](http://www.890arq.cl)
 
 ---
 
@@ -42,4 +42,4 @@ Esta iteración v2.0 reemplaza esa base heredada por una arquitectura moderna or
 ### Créditos y Autoría:
 
 * **Diseño UI:** Gabriela Zett (`zett.webdesign@gmail.com`)
-* **Desarrollo Web:** Juan Pablo Oyanedel (<a href="https://github.com/juanpablo3705" target="_blank" rel="noopener noreferrer">github<span>.</span>com/juanpablo3705 <img src="public/images/external-link.svg" width="12" height="12" alt="" /></a>)
+* **Desarrollo Web:** Juan Pablo Oyanedel ([github.com/juanpablo3705](https://github.com/juanpablo3705))
