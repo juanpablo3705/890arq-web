@@ -270,6 +270,28 @@ body {
     margin-block-start: 4px;
     font-family: var(--font-ibm-plex-mono), monospace;
     font-size: 0.8125rem;
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: var(--motion-fade-out);
+    transition-timing-function: ease-in;
+    transition-behavior: allow-discrete;
+  }
+
+  .site-select:open::picker(select) {
+    opacity: 1;
+    transition-duration: var(--motion-fade-in);
+    transition-timing-function: ease-in-out;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-select::picker(select),
+    .site-select::picker-icon {
+      transition: none;
+    }
   }
 
   .site-select::picker-icon {
@@ -693,10 +715,22 @@ body {
 }
 
 /* entrada inicial del sitio desde fondo blanco y fades puros entre vistas */
+.site-initial-fade {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .site-initial-fade,
+  html[data-site-reveal="pending"] .site-initial-fade {
+    opacity: 0;
+  }
+
+  html[data-site-reveal="ready"] .site-initial-fade {
+    opacity: 1;
+    transition: opacity var(--motion-fade-in) ease-in-out;
+  }
+
   .site-fade-enter {
-    animation: site-fade-in var(--motion-fade-in) ease-out backwards;
+    animation: site-fade-in var(--motion-fade-in) ease-in-out backwards;
   }
 }
 
@@ -730,7 +764,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .site-view-fade {
-    transition: opacity var(--motion-fade-in) ease-out;
+    transition: opacity var(--motion-fade-in) ease-in-out;
   }
 
   .site-view-fade[data-visible="false"] {
@@ -799,7 +833,7 @@ body {
 .project-lightbox[open]:where(:not([data-closing])) {
   opacity: 1;
   transition-duration: var(--motion-fade-in);
-  transition-timing-function: ease-out;
+  transition-timing-function: ease-in-out;
 
   @starting-style {
     opacity: 0;
@@ -808,7 +842,7 @@ body {
   &::backdrop {
     background-color: rgba(255, 255, 255, 0.92);
     transition-duration: var(--motion-fade-in);
-    transition-timing-function: ease-out;
+    transition-timing-function: ease-in-out;
 
     @starting-style {
       background-color: rgba(255, 255, 255, 0);

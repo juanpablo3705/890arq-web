@@ -166,6 +166,41 @@ export function CanvasProvider({
 
   useEffect(() => clearPendingReset, [clearPendingReset]);
 
+  // dispara el fade inicial de 500ms tras hidratar, resolver fuentes y pintar un frame real en opacity 0
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.siteReveal !== "pending") return;
+
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const waitForFonts =
+      document.fonts && typeof document.fonts.ready?.then === "function"
+        ? Promise.race([
+            document.fonts.ready.catch(() => undefined),
+            new Promise<void>((resolve) => setTimeout(resolve, 350)),
+          ])
+        : Promise.resolve();
+
+    void waitForFonts.then(() => {
+      if (cancelled) return;
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          if (!cancelled && root.dataset.siteReveal === "pending") {
+            root.dataset.siteReveal = "ready";
+          }
+        });
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, []);
+
   // guarda el titulo inicial ssr en history.state y en memoria para restaurarlo al navegar atras/adelante
   useEffect(() => {
     const initialTitle = document.title;

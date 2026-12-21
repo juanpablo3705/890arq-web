@@ -111,11 +111,13 @@ export function ProjectPageShell({
   project,
   theme,
   onBack,
+  animateEnter = false,
   children,
 }: {
   project: ProjectItem;
   theme: CategoryTheme;
   onBack: () => void;
+  animateEnter?: boolean;
   children: (onZoom: (item: ProjectMediaItem) => void) => React.ReactNode;
 }) {
   const [lightboxState, setLightboxState] = useState<{
@@ -195,7 +197,9 @@ export function ProjectPageShell({
     };
 
     const animations =
-      typeof dialog.getAnimations === "function" ? dialog.getAnimations() : [];
+      typeof dialog.getAnimations === "function"
+        ? dialog.getAnimations({ subtree: true })
+        : [];
 
     if (animations.length > 0) {
       void Promise.race([
@@ -212,7 +216,11 @@ export function ProjectPageShell({
   return (
     <article
       aria-label={project.title}
-      className="w-full font-mono text-black"
+      className={
+        animateEnter
+          ? "site-fade-enter w-full font-mono text-black"
+          : "w-full font-mono text-black"
+      }
     >
       <ProjectTopBar theme={theme} onBack={onBack} />
 

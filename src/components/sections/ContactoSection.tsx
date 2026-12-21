@@ -233,7 +233,7 @@ export function ContactoSection() {
                 {fieldErrors.nombre && (
                   <p
                     id="contacto-nombre-error"
-                    className="text-[11px] leading-[1.4] text-[#E60000]"
+                    className="site-fade-enter text-[11px] leading-[1.4] text-[#E60000]"
                   >
                     Error: {fieldErrors.nombre}
                   </p>
@@ -274,7 +274,7 @@ export function ContactoSection() {
                 {fieldErrors.correo && (
                   <p
                     id="contacto-correo-error"
-                    className="text-[11px] leading-[1.4] text-[#E60000]"
+                    className="site-fade-enter text-[11px] leading-[1.4] text-[#E60000]"
                   >
                     Error: {fieldErrors.correo}
                   </p>
@@ -330,7 +330,7 @@ export function ContactoSection() {
               {fieldErrors.asunto && (
                 <p
                   id="contacto-asunto-error"
-                  className="text-[11px] leading-[1.4] text-[#E60000]"
+                  className="site-fade-enter text-[11px] leading-[1.4] text-[#E60000]"
                 >
                   Error: {fieldErrors.asunto}
                 </p>
@@ -370,7 +370,7 @@ export function ContactoSection() {
                 {fieldErrors.telefono && (
                   <p
                     id="contacto-telefono-error"
-                    className="text-[11px] leading-[1.4] text-[#E60000]"
+                    className="site-fade-enter text-[11px] leading-[1.4] text-[#E60000]"
                   >
                     Error: {fieldErrors.telefono}
                   </p>
@@ -408,7 +408,7 @@ export function ContactoSection() {
                 {fieldErrors.comuna && (
                   <p
                     id="contacto-comuna-error"
-                    className="text-[11px] leading-[1.4] text-[#E60000]"
+                    className="site-fade-enter text-[11px] leading-[1.4] text-[#E60000]"
                   >
                     Error: {fieldErrors.comuna}
                   </p>
@@ -445,7 +445,7 @@ export function ContactoSection() {
               {fieldErrors.mensaje && (
                 <p
                   id="contacto-mensaje-error"
-                  className="text-[11px] leading-[1.4] text-[#E60000]"
+                  className="site-fade-enter text-[11px] leading-[1.4] text-[#E60000]"
                 >
                   Error: {fieldErrors.mensaje}
                 </p>

@@ -25,6 +25,10 @@ const ibmPlexMonoBoldItalic = IBM_Plex_Mono({
 
 export const metadata: Metadata = ROOT_METADATA;
 
+// marca el estado inicial en opacity 0 antes del primer pintado para que el fade 0->100 sea siempre visible
+const INITIAL_REVEAL_SCRIPT =
+  "(function(){try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var r=document.documentElement;r.dataset.siteReveal='pending';setTimeout(function(){if(r.dataset.siteReveal==='pending')r.dataset.siteReveal='ready';},1400);}}catch(e){}})();";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -33,8 +37,12 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      suppressHydrationWarning
       className={`${ibmPlexMono.variable} ${ibmPlexMonoBoldItalic.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INITIAL_REVEAL_SCRIPT }} />
+      </head>
       <body className="h-full overflow-hidden bg-white text-black font-mono">
         <JsonLd data={buildGlobalStudioSchema()} />
         {children}

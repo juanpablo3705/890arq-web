@@ -174,7 +174,7 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
       onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className={`relative inline-block max-w-full select-none ${
+      className={`site-fade-enter relative inline-block max-w-full select-none ${
         isActive ? "cursor-none" : "cursor-crosshair"
       }`}
     >

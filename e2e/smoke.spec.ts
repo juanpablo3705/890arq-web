@@ -128,6 +128,72 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     ).toEqual([]);
   });
 
+  test("reproduce el fade inicial de 0 a 100 en 500ms al cargar el home", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const log: Array<{
+        state: string | undefined;
+        opacity: string | null;
+        transitionDuration: string | null;
+      }> = [];
+      (window as unknown as { __revealLog: typeof log }).__revealLog = log;
+
+      const record = () => {
+        const root = document.documentElement;
+        const el = document.querySelector(".site-initial-fade");
+        const style = el ? getComputedStyle(el) : null;
+        log.push({
+          state: root?.dataset.siteReveal,
+          opacity: style ? style.opacity : null,
+          transitionDuration: style ? style.transitionDuration : null,
+        });
+      };
+
+      const observer = new MutationObserver(() => record());
+      observer.observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-site-reveal"],
+      });
+      document.addEventListener("DOMContentLoaded", record);
+    });
+
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForFunction(() => {
+      const el = document.querySelector(".site-initial-fade");
+      return (
+        document.documentElement.dataset.siteReveal === "ready" &&
+        el !== null &&
+        getComputedStyle(el).opacity === "1"
+      );
+    });
+
+    const log = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __revealLog: Array<{
+              state: string | undefined;
+              opacity: string | null;
+              transitionDuration: string | null;
+            }>;
+          }
+        ).__revealLog
+    );
+
+    const sawPendingZero = log.some(
+      (entry) => entry.state === "pending" && entry.opacity === "0"
+    );
+    const sawReadyTransition = log.some(
+      (entry) =>
+        entry.state === "ready" && entry.transitionDuration === "0.5s"
+    );
+
+    expect(sawPendingZero).toBe(true);
+    expect(sawReadyTransition).toBe(true);
+  });
+
   test("respeta prefers-reduced-motion sin animaciones bloqueantes ni secuestro de scroll", async ({
     page,
   }) => {
@@ -137,15 +203,24 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     const metrics = await page.evaluate(() => {
       const fadeEl = document.querySelector(".site-initial-fade");
       const canvasEl = document.querySelector(".site-initial-fade > div > div");
+      const fadeStyle = fadeEl ? getComputedStyle(fadeEl) : null;
       return {
-        initialFadeAnim: fadeEl ? getComputedStyle(fadeEl).animationName : null,
+        siteReveal: document.documentElement.dataset.siteReveal ?? null,
+        initialFadeOpacity: fadeStyle ? fadeStyle.opacity : null,
+        initialFadeAnim: fadeStyle ? fadeStyle.animationName : null,
+        initialFadeTransitionDur: fadeStyle
+          ? fadeStyle.transitionDuration
+          : null,
         canvasTransitionDur: canvasEl
           ? getComputedStyle(canvasEl).transitionDuration
           : null,
       };
     });
 
+    expect(metrics.siteReveal).toBeNull();
+    expect(metrics.initialFadeOpacity).toBe("1");
     expect(metrics.initialFadeAnim).toBe("none");
+    expect(metrics.initialFadeTransitionDur).toBe("0s");
     expect(metrics.canvasTransitionDur).toBe("0s");
 
     await page.getByRole("button", { name: "Proyectos >" }).click();
@@ -174,6 +249,10 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     for (const route of routes) {
       await page.goto(route.path);
       await page.locator(route.landmark).waitFor({ state: "visible" });
+      await page.waitForFunction(() => {
+        const el = document.querySelector(".site-initial-fade");
+        return el !== null && getComputedStyle(el).opacity === "1";
+      });
 
       const results = await new AxeBuilder({ page })
         .include(route.landmark)

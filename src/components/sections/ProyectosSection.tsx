@@ -60,9 +60,10 @@ export function ProyectosSection({
   const activeSlugRef = useRef(activeProjectSlug);
 
   const [isGridFadedOut, setIsGridFadedOut] = useState(false);
-  const [detailPhase, setDetailPhase] = useState<
-    "entering" | "visible" | "exiting"
-  >("visible");
+  const [detailPhase, setDetailPhase] = useState<"visible" | "exiting">(
+    "visible"
+  );
+  const [hasLeftInitialSsrDetail, setHasLeftInitialSsrDetail] = useState(false);
   const [popstateFadeKey, setPopstateFadeKey] = useState(0);
   const [filterAnnouncement, setFilterAnnouncement] = useState("");
   const [pendingFilterFrom, setPendingFilterFrom] = useState<
@@ -105,6 +106,7 @@ export function ProyectosSection({
         clearTimeout(fadeTimerRef.current);
         fadeTimerRef.current = null;
       }
+      setHasLeftInitialSsrDetail(true);
       setIsGridFadedOut(false);
       setDetailPhase("visible");
       if (!prefersReducedMotion()) {
@@ -240,25 +242,21 @@ export function ProyectosSection({
     }
 
     setIsGridFadedOut(true);
-    setDetailPhase("entering");
 
     fadeTimerRef.current = setTimeout(() => {
       fadeTimerRef.current = null;
       setRevealKey(0);
       openProject(project.slug, pageTitle);
       setIsGridFadedOut(false);
+      setDetailPhase("visible");
       scrollParentToTop();
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setDetailPhase("visible");
-        });
-      });
     }, FADE_OUT_MS);
   };
 
   const handleBackToGrid = useCallback(() => {
     if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
     setPopstateFadeKey(0);
+    setHasLeftInitialSsrDetail(true);
 
     if (prefersReducedMotion()) {
       setDetailPhase("visible");
@@ -293,6 +291,7 @@ export function ProyectosSection({
   );
 
   const useInitialSsrDetail =
+    !hasLeftInitialSsrDetail &&
     Boolean(initialDetailNode) &&
     Boolean(initialDetailSlug) &&
     activeProjectSlug === initialDetailSlug;
@@ -473,8 +472,10 @@ export function ProyectosSection({
             ) : (
               activeProjectSlug && (
                 <ProjectDetailRenderer
+                  key={activeProjectSlug}
                   slug={activeProjectSlug}
                   onBack={handleBackToGrid}
+                  animateEnter
                 />
               )
             )}

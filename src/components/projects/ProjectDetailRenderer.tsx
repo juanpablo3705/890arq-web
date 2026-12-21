@@ -18,6 +18,7 @@ import { ModularTriptychLayout } from "./layouts/ModularTriptychLayout";
 interface ProjectDetailRendererProps {
   slug: string;
   onBack: () => void;
+  animateEnter?: boolean;
 }
 
 // registro de arquitecturas editoriales por proyecto
@@ -40,12 +41,18 @@ const LAYOUT_COMPONENTS: Record<
 export function ProjectDetailRenderer({
   slug,
   onBack,
+  animateEnter = false,
 }: ProjectDetailRendererProps) {
   const { project, theme } = getProjectMeta(slug);
   const LayoutComponent = LAYOUT_COMPONENTS[project.layout];
 
   return (
-    <ProjectPageShell project={project} theme={theme} onBack={onBack}>
+    <ProjectPageShell
+      project={project}
+      theme={theme}
+      onBack={onBack}
+      animateEnter={animateEnter}
+    >
       {(onZoom) => (
         <LayoutComponent project={project} theme={theme} onZoom={onZoom} />
       )}
