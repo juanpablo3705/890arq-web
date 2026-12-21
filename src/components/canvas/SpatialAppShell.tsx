@@ -65,7 +65,7 @@ export function SpatialAppShell({
               />
             }
             contacto={<ContactoSection />}
-            oficina={<OficinaSection />}
+            oficina={<OficinaSection eagerHero={initialSection === "oficina"} />}
             cotizaciones={<CotizacionesSection />}
           />
         </div>

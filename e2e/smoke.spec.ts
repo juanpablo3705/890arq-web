@@ -76,6 +76,85 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     ).toBeVisible();
   });
 
+  test("devuelve 404 para slugs de proyectos inexistentes", async ({ page }) => {
+    const response = await page.goto("/proyectos/slug-inexistente");
+    expect(response?.status()).toBe(404);
+  });
+
+  test("mantiene cero errores de consola, csp, permissions-policy y preloads sin uso", async ({
+    page,
+  }) => {
+    const issues: string[] = [];
+
+    page.on("pageerror", (error) => {
+      issues.push(`[pageerror] ${error.message}`);
+    });
+
+    page.on("console", (msg) => {
+      const type = msg.type();
+      if (type !== "error" && type !== "warning") return;
+      const text = msg.text();
+
+      // en ci sin supabase configurado, omite solo fallos de red hacia el host placeholder
+      if (
+        type === "error" &&
+        /failed to load resource/i.test(text) &&
+        msg.location().url.includes("placeholder.supabase.co")
+      ) {
+        return;
+      }
+
+      issues.push(`[console.${type}] ${text}`);
+    });
+
+    const routes = [
+      "/",
+      "/proyectos",
+      "/proyectos/proyecto-12",
+      "/oficina",
+      "/contacto",
+      "/cotizaciones",
+    ];
+
+    for (const route of routes) {
+      const response = await page.goto(route, { waitUntil: "networkidle" });
+      expect(response?.status(), `status inesperado en ${route}`).toBe(200);
+      await page.waitForTimeout(400);
+    }
+
+    expect(
+      issues,
+      `incidencias de consola/csp/preload detectadas:\n${issues.join("\n")}`
+    ).toEqual([]);
+  });
+
+  test("respeta prefers-reduced-motion sin animaciones bloqueantes ni secuestro de scroll", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const metrics = await page.evaluate(() => {
+      const fadeEl = document.querySelector(".site-initial-fade");
+      const canvasEl = document.querySelector(".site-initial-fade > div > div");
+      return {
+        initialFadeAnim: fadeEl ? getComputedStyle(fadeEl).animationName : null,
+        canvasTransitionDur: canvasEl
+          ? getComputedStyle(canvasEl).transitionDuration
+          : null,
+      };
+    });
+
+    expect(metrics.initialFadeAnim).toBe("none");
+    expect(metrics.canvasTransitionDur).toBe("0s");
+
+    await page.getByRole("button", { name: "Proyectos >" }).click();
+    await expect(page).toHaveURL(/\/proyectos$/);
+
+    await page.getByRole("button", { name: "Volver al inicio 890 ARQ" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test("auditoria axe wcag a/aa sin violaciones criticas o serias en vistas principales", async ({
     page,
   }) => {

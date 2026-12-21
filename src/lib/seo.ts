@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
+import { STUDIO_CONTACT } from "@/lib/site-contact";
 import { ProjectItem, SectionId } from "@/types/domain";
+
+export { STUDIO_CONTACT };
 
 export const SITE_NAME = "890 ARQ";
 export const DEFAULT_SITE_URL = "https://890arq.cl";
 export const DEFAULT_OG_IMAGE_PATH = "/images/OFI.D-1024x683.jpeg";
 export const DEFAULT_OG_IMAGE_ALT =
   "Estudio de arquitectura y construcción 890 ARQ en la Región de Valparaíso, Chile";
-
-export const STUDIO_CONTACT = {
-  email: "contacto@890arq.cl",
-  telephone: "+56935532319",
-  instagramUrl: "https://www.instagram.com/890.arq",
-} as const;
 
 // resuelve la url canonica del sitio priorizando configuracion explicita de entorno
 export function getSiteUrl(): string {

@@ -108,7 +108,7 @@ const TEAM_MEMBERS: TeamMember[] = [
 ];
 
 // seccion de oficina y servicios
-export function OficinaSection() {
+export function OficinaSection({ eagerHero = false }: { eagerHero?: boolean }) {
   return (
     <section aria-label="Oficina 890 ARQ" className="site-section">
       <div className="site-container">
@@ -121,7 +121,8 @@ export function OficinaSection() {
                 alt="Oficina de arquitectura 890 ARQ"
                 width={1024}
                 height={683}
-                loading="lazy"
+                loading={eagerHero ? "eager" : "lazy"}
+                fetchPriority={eagerHero ? "high" : undefined}
                 sizes="(min-width: 1248px) 625px, (min-width: 1024px) 52vw, (min-width: 768px) calc(100vw - 8rem), calc(100vw - 3rem)"
                 className="block w-full h-auto aspect-[3/2] object-cover grayscale"
               />

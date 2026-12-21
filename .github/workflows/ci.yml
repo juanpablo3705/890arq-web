@@ -17,6 +17,10 @@ jobs:
   quality:
     name: Unit, Typecheck, Lint & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,6 +50,10 @@ jobs:
     name: Playwright E2E & Accessibility
     needs: quality
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

@@ -1,25 +1,26 @@
 import React from "react";
+import { STUDIO_CONTACT } from "@/lib/site-contact";
 import { SocialChannel, SocialChannelId } from "@/types/domain";
 
 // canales de contacto compartidos entre el marco fijo y la vista contacto
 export const SOCIAL_CHANNELS: Record<SocialChannelId, SocialChannel> = {
   mail: {
     id: "mail",
-    href: "mailto:contacto@890arq.cl",
+    href: STUDIO_CONTACT.mailtoHref,
     external: false,
     cornerAriaLabel: "Enviar correo a 890 ARQ",
     contactoLabel: "Enviar correo electrónico",
   },
   whatsapp: {
     id: "whatsapp",
-    href: "https://api.whatsapp.com/send/?phone=56935532319",
+    href: STUDIO_CONTACT.whatsappUrl,
     external: true,
     cornerAriaLabel: "WhatsApp 890 ARQ",
     contactoLabel: "Enviar mensaje por Whatsapp",
   },
   instagram: {
     id: "instagram",
-    href: "https://www.instagram.com/890.arq",
+    href: STUDIO_CONTACT.instagramUrl,
     external: true,
     cornerAriaLabel: "Instagram 890 ARQ",
     contactoLabel: "Visitar Instagram @890.arq",

@@ -1,17 +1,20 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+const FALLBACK_SUPABASE_URL = "https://placeholder.supabase.co";
 
-function resolveSupabaseOrigin(): { host: string; origin: string } | null {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!raw) return null;
+function resolveSupabaseOrigin(): { host: string; origin: string } {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL || FALLBACK_SUPABASE_URL;
   try {
     const parsed = new URL(raw);
-    if (parsed.protocol !== "https:") return null;
-    return { host: parsed.hostname, origin: parsed.origin };
+    if (parsed.protocol === "https:") {
+      return { host: parsed.hostname, origin: parsed.origin };
+    }
   } catch {
-    return null;
+    // usa el origen de respaldo para degradar limpiamente en ci sin variables
   }
+  const fallback = new URL(FALLBACK_SUPABASE_URL);
+  return { host: fallback.hostname, origin: fallback.origin };
 }
 
 const supabaseTarget = resolveSupabaseOrigin();
@@ -23,7 +26,7 @@ function buildContentSecurityPolicy(): string {
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    `img-src 'self' data: blob:${supabaseTarget ? ` ${supabaseTarget.origin}` : ""}`,
+    `img-src 'self' data: blob: ${supabaseTarget.origin}`,
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -49,7 +52,7 @@ const securityHeaders = [
   {
     key: "Permissions-Policy",
     value:
-      "camera=(), geolocation=(), microphone=(), payment=(), usb=(), browsing-topics=()",
+      "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
@@ -61,15 +64,13 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   images: {
     formats: ["image/avif", "image/webp"],
-    remotePatterns: supabaseTarget
-      ? [
-          {
-            protocol: "https",
-            hostname: supabaseTarget.host,
-            pathname: "/storage/v1/object/public/proyectos-media/**",
-          },
-        ]
-      : [],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: supabaseTarget.host,
+        pathname: "/storage/v1/object/public/proyectos-media/**",
+      },
+    ],
   },
   async headers() {
     return [
