@@ -62,5 +62,5 @@ La capa defensiva incorpora verificación de origen en servidor (`sec-fetch-site
 
 ### Créditos y Autoría
 
-* **Diseño UI:** Gabriela Zett (`zett.webdesign@gmail.com`)
-* **Desarrollo Web:** Juan Pablo Oyanedel ([github.com/juanpablo3705](https://github.com/juanpablo3705))
+* **Diseño y Desarrollo Web:** Juan Pablo Oyanedel ([github.com/juanpablo3705](https://github.com/juanpablo3705)) ([jpjp.cl](https://jpjp.cl))
+* **Diseño /home:** Gabriela Zett ([zett.webdesign@gmail.com](mailto:zett.webdesign@gmail.com))
