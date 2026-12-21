@@ -9,7 +9,7 @@
   --site-pad-x: 1.5rem;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-fade-out: 240ms;
-  --motion-fade-in: 520ms;
+  --motion-fade-in: 500ms;
 }
 
 @media (min-width: 640px) {
@@ -692,6 +692,22 @@ body {
   }
 }
 
+/* entrada inicial del sitio desde fondo blanco y fades puros entre vistas */
+@media (prefers-reduced-motion: no-preference) {
+  .site-initial-fade {
+    animation: site-initial-fade var(--motion-fade-in) ease-out backwards;
+  }
+}
+
+@keyframes site-initial-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* coreografia unificada de fades para vistas (grilla <-> detalle) y filtro escalonado */
 .site-view-fade {
   opacity: 1;
@@ -713,7 +729,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .site-view-fade {
-    transition: opacity var(--motion-fade-in) var(--motion-ease-out);
+    transition: opacity var(--motion-fade-in) ease-out;
   }
 
   .site-view-fade[data-visible="false"] {

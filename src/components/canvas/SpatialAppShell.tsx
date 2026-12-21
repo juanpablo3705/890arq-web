@@ -53,20 +53,22 @@ export function SpatialAppShell({
       initialProjectSlug={initialProjectSlug}
     >
       <main className="relative w-screen h-screen overflow-hidden bg-white">
-        <UIFrame />
-        <SpatialCanvas
-          home={<HomeSection />}
-          proyectos={
-            <ProyectosSection
-              projects={PROJECT_CARDS}
-              initialDetailSlug={initialProjectSlug ?? undefined}
-              initialDetailNode={initialProjectDetail}
-            />
-          }
-          contacto={<ContactoSection />}
-          oficina={<OficinaSection />}
-          cotizaciones={<CotizacionesSection />}
-        />
+        <div className="site-initial-fade relative w-full h-full">
+          <UIFrame />
+          <SpatialCanvas
+            home={<HomeSection />}
+            proyectos={
+              <ProyectosSection
+                projects={PROJECT_CARDS}
+                initialDetailSlug={initialProjectSlug ?? undefined}
+                initialDetailNode={initialProjectDetail}
+              />
+            }
+            contacto={<ContactoSection />}
+            oficina={<OficinaSection />}
+            cotizaciones={<CotizacionesSection />}
+          />
+        </div>
       </main>
     </CanvasProvider>
   );

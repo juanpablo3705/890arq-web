@@ -14,7 +14,7 @@ import { CategoryId, ProjectCardItem } from "@/types/domain";
 import { useCanvas, useProjectsView } from "@/components/canvas/CanvasContext";
 import { ProjectDetailBackProvider } from "@/components/projects/ProjectDetailBackContext";
 
-// tiempos sincronizados con --motion-fade-out (240ms) y --motion-fade-in (520ms) de globals.css
+// tiempos sincronizados con --motion-fade-out (240ms) y --motion-fade-in (500ms) de globals.css
 const FADE_OUT_MS = 240;
 const STAGGER_STEP_MS = 34;
 const MAX_STAGGER_ITEMS = 9;
@@ -128,7 +128,7 @@ export function ProyectosSection({
     }
   }, []);
 
-  // alterna la categoria con fade-out breve (240ms) y entrada escalonada limpia (520ms)
+  // alterna la categoria con fade-out breve (240ms) y entrada escalonada limpia (500ms)
   const handleSelectCategory = (category: CategoryId) => {
     const nextCategory = selectedCategory === category ? null : category;
     const visibleCount =
@@ -399,7 +399,7 @@ export function ProyectosSection({
             </ul>
           </div>
         ) : (
-          /* vista de proyecto individual con fade puro (240ms salida / 520ms entrada) */
+          /* vista de proyecto individual con fade puro (240ms salida / 500ms entrada) */
           <div
             data-visible={isDetailVisible ? "true" : "false"}
             className="site-view-fade"
