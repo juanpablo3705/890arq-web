@@ -464,7 +464,8 @@ export function ContactoSection() {
               <div role="status" aria-live="polite" aria-atomic="true">
                 {statusMessage && (
                   <p
-                    className={`font-mono text-xs px-3.5 py-2.5 border ${
+                    key={`${statusMessage.type}-${statusMessage.text}`}
+                    className={`site-fade-enter font-mono text-xs px-3.5 py-2.5 border ${
                       statusMessage.type === "success"
                         ? "border-black bg-neutral-50 text-black"
                         : "border-[#E60000] bg-white text-[#E60000]"

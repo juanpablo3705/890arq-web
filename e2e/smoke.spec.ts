@@ -36,6 +36,14 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     const initialTitle = await page.title();
     expect(initialTitle).toContain("| 890 ARQ");
 
+    // abre y cierra el visor modal con animacion de entrada y salida en top-layer
+    const zoomTrigger = page.getByRole("button", { name: /^ampliar:/i }).first();
+    await zoomTrigger.click();
+    const lightbox = page.locator("dialog.project-lightbox");
+    await expect(lightbox).toBeVisible();
+    await lightbox.getByRole("button", { name: /cerrar/i }).click();
+    await expect(lightbox).toBeHidden();
+
     await page
       .getByRole("button", { name: /volver a proyectos/i })
       .first()

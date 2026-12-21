@@ -56,16 +56,65 @@ export function ProyectosSection({
   const sectionRef = useRef<HTMLElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeSectionRef = useRef(activeSection);
+  const activeSlugRef = useRef(activeProjectSlug);
 
   const [isGridFadedOut, setIsGridFadedOut] = useState(false);
   const [detailPhase, setDetailPhase] = useState<
     "entering" | "visible" | "exiting"
   >("visible");
+  const [popstateFadeKey, setPopstateFadeKey] = useState(0);
   const [filterAnnouncement, setFilterAnnouncement] = useState("");
   const [pendingFilterFrom, setPendingFilterFrom] = useState<
     CategoryId | null | undefined
   >(undefined);
   const [revealKey, setRevealKey] = useState(0);
+
+  useEffect(() => {
+    activeSectionRef.current = activeSection;
+  }, [activeSection]);
+
+  useEffect(() => {
+    activeSlugRef.current = activeProjectSlug;
+  }, [activeProjectSlug]);
+
+  // aplica fade de 500ms al volver o avanzar por historial del navegador dentro de proyectos
+  useEffect(() => {
+    const handlePopState = () => {
+      if (activeSectionRef.current !== "proyectos") return;
+      const clean = window.location.pathname.replace(/\/+$/, "") || "/";
+      const isProjectsRoute =
+        clean === "/proyectos" || clean.startsWith("/proyectos/");
+      if (!isProjectsRoute) return;
+
+      let nextSlug: string | null = null;
+      if (clean.startsWith("/proyectos/")) {
+        const raw = clean.slice("/proyectos/".length);
+        if (raw && !raw.includes("/")) {
+          try {
+            nextSlug = decodeURIComponent(raw);
+          } catch {
+            nextSlug = null;
+          }
+        }
+      }
+
+      if (nextSlug === activeSlugRef.current) return;
+
+      if (fadeTimerRef.current) {
+        clearTimeout(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+      setIsGridFadedOut(false);
+      setDetailPhase("visible");
+      if (!prefersReducedMotion()) {
+        setPopstateFadeKey((prev) => prev + 1);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const isDetailView = activeProjectSlug !== null;
   const isDetailVisible = detailPhase === "visible";
@@ -95,6 +144,7 @@ export function ProyectosSection({
     const raf = requestAnimationFrame(() => {
       setIsGridFadedOut(false);
       setDetailPhase("visible");
+      setPopstateFadeKey(0);
       setPendingFilterFrom(undefined);
     });
     return () => cancelAnimationFrame(raf);
@@ -178,6 +228,7 @@ export function ProyectosSection({
       filterTimerRef.current = null;
     }
     setPendingFilterFrom(undefined);
+    setPopstateFadeKey(0);
 
     if (prefersReducedMotion()) {
       setRevealKey(0);
@@ -207,6 +258,7 @@ export function ProyectosSection({
 
   const handleBackToGrid = useCallback(() => {
     if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    setPopstateFadeKey(0);
 
     if (prefersReducedMotion()) {
       setDetailPhase("visible");
@@ -254,8 +306,13 @@ export function ProyectosSection({
       <div className="site-container">
         {!isDetailView ? (
           <div
+            key={`grid-${popstateFadeKey}`}
             data-visible={isGridFadedOut ? "false" : "true"}
-            className="site-view-fade"
+            className={
+              popstateFadeKey > 0
+                ? "site-view-fade site-fade-enter"
+                : "site-view-fade"
+            }
           >
             {/* barra superior de filtros por tipologia alineada a la derecha sobre separador completo */}
             <header className="mb-12 w-full">
@@ -401,8 +458,13 @@ export function ProyectosSection({
         ) : (
           /* vista de proyecto individual con fade puro (240ms salida / 500ms entrada) */
           <div
+            key={`detail-${activeProjectSlug ?? ""}-${popstateFadeKey}`}
             data-visible={isDetailVisible ? "true" : "false"}
-            className="site-view-fade"
+            className={
+              popstateFadeKey > 0
+                ? "site-view-fade site-fade-enter"
+                : "site-view-fade"
+            }
           >
             {useInitialSsrDetail ? (
               <ProjectDetailBackProvider onBack={handleBackToGrid}>

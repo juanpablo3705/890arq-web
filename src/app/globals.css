@@ -694,12 +694,13 @@ body {
 
 /* entrada inicial del sitio desde fondo blanco y fades puros entre vistas */
 @media (prefers-reduced-motion: no-preference) {
-  .site-initial-fade {
-    animation: site-initial-fade var(--motion-fade-in) ease-out backwards;
+  .site-initial-fade,
+  .site-fade-enter {
+    animation: site-fade-in var(--motion-fade-in) ease-out backwards;
   }
 }
 
-@keyframes site-initial-fade {
+@keyframes site-fade-in {
   from {
     opacity: 0;
   }
@@ -770,7 +771,7 @@ body {
   }
 }
 
-/* visor modal nativo de laminas y fotografias de proyectos */
+/* visor modal nativo de laminas y fotografias de proyectos con fade puro en top-layer */
 .project-lightbox {
   margin: auto;
   padding: 0;
@@ -780,10 +781,48 @@ body {
   max-height: none;
   overflow: visible;
   overscroll-behavior: contain;
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--motion-fade-out);
+  transition-timing-function: ease-in;
+  transition-behavior: allow-discrete;
 }
 
 .project-lightbox::backdrop {
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: var(--motion-fade-out);
+  transition-timing-function: ease-in;
+  transition-behavior: allow-discrete;
+}
+
+.project-lightbox[open]:where(:not([data-closing])) {
+  opacity: 1;
+  transition-duration: var(--motion-fade-in);
+  transition-timing-function: ease-out;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &::backdrop {
+    background-color: rgba(255, 255, 255, 0.92);
+    transition-duration: var(--motion-fade-in);
+    transition-timing-function: ease-out;
+
+    @starting-style {
+      background-color: rgba(255, 255, 255, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-lightbox,
+  .project-lightbox::backdrop,
+  .project-lightbox[open]:where(:not([data-closing])),
+  .project-lightbox[open]:where(:not([data-closing]))::backdrop {
+    transition-duration: 0.08s;
+  }
 }
 
 /* lupa optica circular en gpu para detalle maximo en modal */

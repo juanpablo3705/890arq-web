@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -104,6 +104,8 @@ function ProjectBackLink({ theme, onBack }: ProjectNavBarProps) {
   );
 }
 
+const LIGHTBOX_CLOSE_FALLBACK_MS = 320;
+
 // envoltorio comun con cabecera, pie y visor modal de laminas
 export function ProjectPageShell({
   project,
@@ -116,31 +118,95 @@ export function ProjectPageShell({
   onBack: () => void;
   children: (onZoom: (item: ProjectMediaItem) => void) => React.ReactNode;
 }) {
-  const [zoomed, setZoomed] = useState<ProjectMediaItem | null>(null);
+  const [lightboxState, setLightboxState] = useState<{
+    item: ProjectMediaItem;
+    seq: number;
+  } | null>(null);
+  const zoomed = lightboxState?.item ?? null;
   const [loupeZoom, setLoupeZoom] = useState<number>(2.6);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeTokenRef = useRef(0);
+  const isClosingRef = useRef(false);
 
   // adelanta dns y tls hacia supabase storage antes de abrir la lupa en alta resolucion
   useEffect(() => {
     if (SUPABASE_ORIGIN) {
       preconnect(SUPABASE_ORIGIN);
     }
+    return () => {
+      closeTokenRef.current += 1;
+    };
   }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (zoomed) {
+    if (lightboxState) {
+      closeTokenRef.current += 1;
+      isClosingRef.current = false;
+      dialog.removeAttribute("data-closing");
       if (!dialog.open) {
         dialog.showModal();
       }
     } else if (dialog.open) {
+      dialog.removeAttribute("data-closing");
       dialog.close();
     }
-  }, [zoomed]);
+  }, [lightboxState]);
 
+  const openLightbox = useCallback((item: ProjectMediaItem) => {
+    setLightboxState((prev) => ({ item, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
+  // anima el cierre del dialog en top-layer con respaldo compatible en firefox y safari
   const closeLightbox = () => {
-    setZoomed(null);
+    const dialog = dialogRef.current;
+    if (!dialog || !dialog.open) {
+      setLightboxState(null);
+      return;
+    }
+    if (isClosingRef.current) return;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducedMotion) {
+      dialog.removeAttribute("data-closing");
+      dialog.close();
+      setLightboxState(null);
+      return;
+    }
+
+    isClosingRef.current = true;
+    const token = ++closeTokenRef.current;
+    dialog.setAttribute("data-closing", "");
+
+    const finalize = () => {
+      if (closeTokenRef.current !== token) return;
+      isClosingRef.current = false;
+      if (dialog.hasAttribute("data-closing")) {
+        dialog.removeAttribute("data-closing");
+        if (dialog.open) {
+          dialog.close();
+        }
+        setLightboxState(null);
+      }
+    };
+
+    const animations =
+      typeof dialog.getAnimations === "function" ? dialog.getAnimations() : [];
+
+    if (animations.length > 0) {
+      void Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise<void>((resolve) =>
+          setTimeout(resolve, LIGHTBOX_CLOSE_FALLBACK_MS)
+        ),
+      ]).then(finalize);
+    } else {
+      setTimeout(finalize, LIGHTBOX_CLOSE_FALLBACK_MS);
+    }
   };
 
   return (
@@ -150,7 +216,7 @@ export function ProjectPageShell({
     >
       <ProjectTopBar theme={theme} onBack={onBack} />
 
-      {children(setZoomed)}
+      {children(openLightbox)}
 
       <ProjectBackLink theme={theme} onBack={onBack} />
 
