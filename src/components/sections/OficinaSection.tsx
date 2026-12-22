@@ -223,9 +223,9 @@ export function OficinaSection({ eagerHero = false }: { eagerHero?: boolean }) {
 
         {/* creditos */}
         <footer className="mt-24 md:mt-28 text-center font-mono text-xs leading-normal font-normal text-[#737373]">
-          Diseño y Desarrollo Web:{" "}
+          Diseño y Desarrollo:{" "}
           <a
-            href="https://personal-web-gamma-six.vercel.app/"
+            href="https://jpjp.cl"
             target="_blank"
             rel="noopener noreferrer"
             className="text-black border-b border-transparent transition-colors duration-200 hover:text-[#E60000] hover:border-[#E60000] focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-2"
