@@ -103,6 +103,86 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     });
   });
 
+  test("expone favicons oficiales y manifest validos sin conflicto en todas las rutas", async ({
+    page,
+    request,
+  }) => {
+    for (const route of ["/", "/proyectos"]) {
+      await page.goto(route);
+
+      const links = await page.evaluate(() => {
+        return Array.from(
+          document.head.querySelectorAll(
+            'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"], link[rel="manifest"]'
+          )
+        ).map((el) => ({
+          rel: el.getAttribute("rel"),
+          href: el.getAttribute("href"),
+          type: el.getAttribute("type"),
+          sizes: el.getAttribute("sizes"),
+        }));
+      });
+
+      expect(links.some((l) => l.rel === "shortcut icon")).toBe(true);
+      expect(
+        links.some((l) => l.rel === "icon" && l.type === "image/x-icon")
+      ).toBe(true);
+      expect(
+        links.some(
+          (l) =>
+            l.rel === "icon" && l.type === "image/png" && l.sizes === "16x16"
+        )
+      ).toBe(true);
+      expect(
+        links.some(
+          (l) =>
+            l.rel === "icon" && l.type === "image/png" && l.sizes === "32x32"
+        )
+      ).toBe(true);
+      expect(
+        links.some((l) => l.rel === "icon" && l.type === "image/svg+xml")
+      ).toBe(true);
+      expect(links.some((l) => l.rel === "apple-touch-icon")).toBe(true);
+      expect(links.some((l) => l.rel === "manifest")).toBe(true);
+
+      // no debe existir inyeccion duplicada de hashes internos de nextjs
+      for (const link of links) {
+        expect(link.href).toBeTruthy();
+        expect(link.href).not.toMatch(/\?(favicon|icon|apple-icon)\./);
+      }
+    }
+
+    const assetPaths = [
+      "/favicon.ico",
+      "/favicon.ico?v=890",
+      "/favicon-16x16.png?v=890",
+      "/favicon-32x32.png?v=890",
+      "/favicon-48x48.png?v=890",
+      "/icon.svg?v=890",
+      "/apple-icon.png?v=890",
+      "/icon-192.png?v=890",
+      "/icon-512.png?v=890",
+      "/manifest.webmanifest",
+    ];
+
+    for (const path of assetPaths) {
+      const res = await request.get(path);
+      expect(res.status(), `status inesperado para ${path}`).toBe(200);
+      expect(
+        res.headers()["cross-origin-resource-policy"],
+        `corp inesperado en ${path}`
+      ).toBe("cross-origin");
+    }
+
+    const manifestRes = await request.get("/manifest.webmanifest");
+    const manifestJson = (await manifestRes.json()) as {
+      short_name?: string;
+      icons?: Array<{ src: string }>;
+    };
+    expect(manifestJson.short_name).toBe("890 ARQ");
+    expect(manifestJson.icons?.length).toBeGreaterThanOrEqual(3);
+  });
+
   test("devuelve 404 para slugs de proyectos inexistentes", async ({ page }) => {
     const response = await page.goto("/proyectos/slug-inexistente");
     expect(response?.status()).toBe(404);

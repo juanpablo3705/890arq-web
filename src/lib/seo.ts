@@ -5,6 +5,7 @@ import { ProjectItem, SectionId } from "@/types/domain";
 export { STUDIO_CONTACT };
 
 export const SITE_NAME = "890 ARQ";
+export const ICON_VERSION = "890";
 export const DEFAULT_SITE_URL = "https://890arq.cl";
 export const DEFAULT_OG_IMAGE_PATH = "/images/OFI.D-1024x683.jpeg";
 export const DEFAULT_OG_IMAGE_ALT =
@@ -139,6 +140,48 @@ export const ROOT_METADATA: Metadata = {
   category: "architecture",
   alternates: {
     canonical: "/",
+  },
+  icons: {
+    icon: [
+      {
+        url: `/favicon.ico?v=${ICON_VERSION}`,
+        sizes: "any",
+        type: "image/x-icon",
+      },
+      {
+        url: `/favicon-16x16.png?v=${ICON_VERSION}`,
+        sizes: "16x16",
+        type: "image/png",
+      },
+      {
+        url: `/favicon-32x32.png?v=${ICON_VERSION}`,
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        url: `/favicon-48x48.png?v=${ICON_VERSION}`,
+        sizes: "48x48",
+        type: "image/png",
+      },
+      {
+        url: `/icon.svg?v=${ICON_VERSION}`,
+        sizes: "any",
+        type: "image/svg+xml",
+      },
+    ],
+    shortcut: [
+      {
+        url: `/favicon.ico?v=${ICON_VERSION}`,
+        type: "image/x-icon",
+      },
+    ],
+    apple: [
+      {
+        url: `/apple-icon.png?v=${ICON_VERSION}`,
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
   openGraph: {
     type: "website",

@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import manifest from "@/app/manifest";
 import sitemap from "@/app/sitemap";
 import { CATEGORIES, CATEGORY_THEMES } from "@/data/project-categories";
 import { PROJECTS_DATA } from "@/data/projects";
@@ -12,6 +15,7 @@ import {
   buildProjectSchema,
   buildProjectsIndexSchema,
   getSiteUrl,
+  ROOT_METADATA,
   serializeJsonLd,
 } from "@/lib/seo";
 import { getStorageUrl } from "@/lib/storage";
@@ -289,6 +293,97 @@ describe("integridad de storage, catalogo, sitemap y seo", () => {
         expect(metadata.alternates?.canonical).toBe(
           `/proyectos/${project.slug}`
         );
+      }
+    });
+  });
+
+  describe("favicons y manifest.ts", () => {
+    function publicAssetExists(urlWithQuery: string): boolean {
+      const pathname = urlWithQuery.split("?")[0].replace(/^\/+/, "");
+      return existsSync(resolve(process.cwd(), "public", pathname));
+    }
+
+    it("expone iconos explicitos sin duplicados en src/app y todos existen en public/", () => {
+      const icons = ROOT_METADATA.icons;
+      const isIconsObject =
+        Boolean(icons) &&
+        typeof icons === "object" &&
+        !Array.isArray(icons) &&
+        !(icons instanceof URL);
+      expect(isIconsObject).toBe(true);
+      if (
+        !icons ||
+        typeof icons !== "object" ||
+        Array.isArray(icons) ||
+        icons instanceof URL
+      ) {
+        return;
+      }
+
+      const toUrls = (
+        value: typeof icons.icon | typeof icons.shortcut | typeof icons.apple
+      ): string[] => {
+        const list = Array.isArray(value) ? value : value ? [value] : [];
+        return list.map((item) =>
+          typeof item === "string"
+            ? item
+            : item instanceof URL
+              ? item.toString()
+              : item.url.toString()
+        );
+      };
+
+      const iconUrls = toUrls(icons.icon);
+      const shortcutUrls = toUrls(icons.shortcut);
+      const appleUrls = toUrls(icons.apple);
+
+      expect(iconUrls.some((u) => u.startsWith("/favicon.ico?"))).toBe(true);
+      expect(iconUrls.some((u) => u.startsWith("/favicon-16x16.png?"))).toBe(
+        true
+      );
+      expect(iconUrls.some((u) => u.startsWith("/favicon-32x32.png?"))).toBe(
+        true
+      );
+      expect(iconUrls.some((u) => u.startsWith("/favicon-48x48.png?"))).toBe(
+        true
+      );
+      expect(iconUrls.some((u) => u.startsWith("/icon.svg?"))).toBe(true);
+      expect(shortcutUrls.some((u) => u.startsWith("/favicon.ico?"))).toBe(
+        true
+      );
+      expect(appleUrls.some((u) => u.startsWith("/apple-icon.png?"))).toBe(
+        true
+      );
+
+      for (const url of [...iconUrls, ...shortcutUrls, ...appleUrls]) {
+        expect(publicAssetExists(url), `falta archivo en public/: ${url}`).toBe(
+          true
+        );
+      }
+
+      // evita colision con las convenciones automaticas de nextjs en src/app
+      expect(existsSync(resolve(process.cwd(), "src/app/favicon.ico"))).toBe(
+        false
+      );
+      expect(existsSync(resolve(process.cwd(), "src/app/icon.svg"))).toBe(
+        false
+      );
+      expect(existsSync(resolve(process.cwd(), "src/app/apple-icon.png"))).toBe(
+        false
+      );
+    });
+
+    it("genera manifest.webmanifest valido con iconos existentes en public/", () => {
+      const data = manifest();
+      expect(data.short_name).toBe("890 ARQ");
+      expect(data.start_url).toBe("/");
+      expect(data.icons?.length).toBeGreaterThanOrEqual(3);
+
+      for (const icon of data.icons ?? []) {
+        expect(
+          publicAssetExists(icon.src),
+          `falta icono del manifest en public/: ${icon.src}`
+        ).toBe(true);
       }
     });
   });
