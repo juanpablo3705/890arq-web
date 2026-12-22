@@ -62,11 +62,11 @@ describe("CanvasContext routing e historial", () => {
     document.title = "890 ARQ — Inicio";
   });
 
-  it("mantiene la duracion maestra del lienzo espacial en 850ms", () => {
-    expect(CANVAS_TRANSITION_MS).toBe(850);
+  it("mantiene la duracion maestra del lienzo espacial en 1000ms", () => {
+    expect(CANVAS_TRANSITION_MS).toBe(1000);
   });
 
-  it("limpia el proyecto activo si el usuario vuelve al home y reingresa a proyectos antes de 850ms", () => {
+  it("limpia el proyecto activo si el usuario vuelve al home y reingresa a proyectos antes de 1000ms", () => {
     renderWithInitial("home");
 
     fireEvent.click(screen.getByText("ir-proyectos"));
@@ -77,7 +77,7 @@ describe("CanvasContext routing e historial", () => {
     expect(screen.getByTestId("slug")).toHaveTextContent("proyecto-05");
     expect(document.title).toBe("Casa Ejemplo — Arquitectura | 890 ARQ");
 
-    // vuelve al home y reingresa de inmediato sin esperar el temporizador de 850ms
+    // vuelve al home y reingresa de inmediato sin esperar el temporizador de 1000ms
     fireEvent.click(screen.getByText("ir-home"));
     expect(window.location.pathname).toBe("/");
 

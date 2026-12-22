@@ -14,7 +14,7 @@ import {
 } from "./socialChannels";
 
 const FLIGHT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const STAGGER_STEP_MS = 35;
+const STAGGER_STEP_MS = 45;
 
 const ENTER_DELAYS: Record<SocialChannelId, number> = {
   mail: 0,

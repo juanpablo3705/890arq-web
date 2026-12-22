@@ -91,7 +91,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
       page.getByRole("link", { name: "Visitar Instagram @890.arq" })
     ).toBeVisible();
 
-    // verifica que las etiquetas acopladas queden completamente visibles tras aterrizar (850ms)
+    // verifica que las etiquetas acopladas queden completamente visibles tras aterrizar (1000ms)
     await page.waitForFunction(() => {
       const labels = Array.from(
         document.querySelectorAll(".contacto-channel-label")
@@ -223,7 +223,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
 
     expect(sawPendingZero).toBe(true);
     expect(sawReadyTransition).toBe(true);
-    expect(canvasTransitionDuration).toBe("0.85s");
+    expect(canvasTransitionDuration).toBe("1s");
   });
 
   test("respeta prefers-reduced-motion sin animaciones bloqueantes ni secuestro de scroll", async ({
