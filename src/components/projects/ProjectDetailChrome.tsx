@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
+import { isPlainLeftClick } from "@/components/canvas/CanvasContext";
 import { CATEGORY_THEMES } from "@/data/project-categories";
 import { PROJECTS_DATA } from "@/data/projects";
 import {
@@ -69,14 +71,19 @@ function ProjectTopBar({ theme, onBack }: ProjectNavBarProps) {
   return (
     <header className="mb-12 w-full">
       <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={onBack}
+        <Link
+          href="/proyectos"
+          prefetch={false}
+          onClick={(e) => {
+            if (!isPlainLeftClick(e)) return;
+            e.preventDefault();
+            onBack();
+          }}
           style={{ "--link-hover": theme.hoverAccent }}
-          className="project-bar-link font-mono text-xs tracking-tight cursor-pointer whitespace-nowrap"
+          className="project-bar-link font-mono text-xs tracking-tight no-underline cursor-pointer whitespace-nowrap"
         >
           &lt; Volver a proyectos
-        </button>
+        </Link>
       </div>
 
       <div aria-hidden="true" className="h-px bg-black mt-5 w-full" />
@@ -91,14 +98,19 @@ function ProjectBackLink({ theme, onBack }: ProjectNavBarProps) {
       <div aria-hidden="true" className="h-px bg-black w-full" />
 
       <div className="mt-5 flex items-center justify-end">
-        <button
-          type="button"
-          onClick={onBack}
+        <Link
+          href="/proyectos"
+          prefetch={false}
+          onClick={(e) => {
+            if (!isPlainLeftClick(e)) return;
+            e.preventDefault();
+            onBack();
+          }}
           style={{ "--link-hover": theme.hoverAccent }}
-          className="project-bar-link font-mono text-xs tracking-tight cursor-pointer whitespace-nowrap"
+          className="project-bar-link font-mono text-xs tracking-tight no-underline cursor-pointer whitespace-nowrap"
         >
           &lt; Volver a proyectos
-        </button>
+        </Link>
       </div>
     </footer>
   );
@@ -126,7 +138,9 @@ export function ProjectPageShell({
   } | null>(null);
   const zoomed = lightboxState?.item ?? null;
   const [loupeZoom, setLoupeZoom] = useState<number>(2.6);
+  const [isTouchZoomed, setIsTouchZoomed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropPointerDownRef = useRef(false);
   const closeTokenRef = useRef(0);
   const isClosingRef = useRef(false);
 
@@ -157,6 +171,7 @@ export function ProjectPageShell({
   }, [lightboxState]);
 
   const openLightbox = useCallback((item: ProjectMediaItem) => {
+    setIsTouchZoomed(false);
     setLightboxState((prev) => ({ item, seq: (prev?.seq ?? 0) + 1 }));
   }, []);
 
@@ -236,10 +251,17 @@ export function ProjectPageShell({
           e.preventDefault();
           closeLightbox();
         }}
+        onPointerDown={(e) => {
+          backdropPointerDownRef.current = e.target === dialogRef.current;
+        }}
         onClick={(e) => {
-          if (e.target === dialogRef.current) {
+          if (
+            backdropPointerDownRef.current &&
+            e.target === dialogRef.current
+          ) {
             closeLightbox();
           }
+          backdropPointerDownRef.current = false;
         }}
         className="project-lightbox"
       >
@@ -249,10 +271,18 @@ export function ProjectPageShell({
               <span className="text-[#737373] truncate">
                 {zoomed.caption || zoomed.alt}
               </span>
-              <div className="flex items-center gap-4 shrink-0">
-                <span className="hidden sm:inline text-[11px] text-[#737373] tabular-nums">
+              <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                <span className="hidden [@media(pointer:fine)]:sm:inline text-[11px] text-[#737373] tabular-nums">
                   Lupa {loupeZoom.toFixed(1)}×
                 </span>
+                <button
+                  type="button"
+                  aria-pressed={isTouchZoomed}
+                  onClick={() => setIsTouchZoomed((prev) => !prev)}
+                  className="hidden [@media(pointer:coarse)]:inline-flex site-inline-link font-mono text-xs cursor-pointer shrink-0 tabular-nums"
+                >
+                  {isTouchZoomed ? "Ajustar 1×" : "Ampliar 2.4×"}
+                </button>
                 <button
                   type="button"
                   onClick={closeLightbox}
@@ -267,6 +297,8 @@ export function ProjectPageShell({
                 key={zoomed.path}
                 item={zoomed}
                 onZoomChange={setLoupeZoom}
+                touchZoomed={isTouchZoomed}
+                onTouchZoomChange={setIsTouchZoomed}
               />
             </div>
           </div>

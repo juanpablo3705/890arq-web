@@ -39,11 +39,35 @@ describe("ContactoSection", () => {
       screen.getByRole("link", { name: "Enviar correo electrónico" })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Enviar mensaje por Whatsapp" })
+      screen.getByRole("link", { name: "Enviar mensaje por WhatsApp" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Visitar Instagram @890.arq" })
     ).toBeInTheDocument();
+  });
+
+  it("sincroniza aria-invalid y mensaje de error al salir de un campo editado y limpia al corregir", async () => {
+    const user = userEvent.setup();
+    renderContacto("contacto");
+
+    const emailInput = screen.getByLabelText(/correo/i);
+    expect(emailInput).toHaveAttribute("aria-invalid", "false");
+
+    await user.type(emailInput, "correo-invalido");
+    await user.tab();
+
+    expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByText(/error: ingresa un correo electrónico válido/i)
+    ).toBeInTheDocument();
+
+    await user.clear(emailInput);
+    await user.type(emailInput, "cliente@890arq.cl");
+
+    expect(emailInput).toHaveAttribute("aria-invalid", "false");
+    expect(
+      screen.queryByText(/error: ingresa un correo electrónico válido/i)
+    ).not.toBeInTheDocument();
   });
 
   it("muestra errores inline y enfoca el primer campo invalido", async () => {

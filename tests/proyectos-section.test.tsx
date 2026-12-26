@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import Link from "next/link";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasProvider } from "@/components/canvas/CanvasContext";
 import { ProyectosSection } from "@/components/sections/ProyectosSection";
@@ -30,9 +31,16 @@ vi.mock("@/components/projects/ProjectDetailRenderer", () => ({
   }) => (
     <div data-testid="mock-project-detail">
       <span>{slug}</span>
-      <button type="button" onClick={onBack}>
+      <Link
+        href="/proyectos"
+        prefetch={false}
+        onClick={(e) => {
+          e.preventDefault();
+          onBack();
+        }}
+      >
         Volver a proyectos
-      </button>
+      </Link>
     </div>
   ),
 }));
@@ -148,16 +156,17 @@ describe("ProyectosSection", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(total);
   });
 
-  it("abre y cierra una ficha de proyecto respetando prefers-reduced-motion sin retraso", async () => {
+  it("abre y cierra una ficha de proyecto con enlaces rastreables y restaura el foco", async () => {
     setReducedMotion(true);
     renderProyectos();
 
     const firstProject = PROJECT_CARDS[0];
-    const cardButton = screen.getAllByRole("button", {
+    const cardLink = screen.getAllByRole("link", {
       name: new RegExp(firstProject.name, "i"),
     })[0];
 
-    fireEvent.click(cardButton);
+    expect(cardLink).toHaveAttribute("href", `/proyectos/${firstProject.slug}`);
+    fireEvent.click(cardLink);
 
     expect(window.location.pathname).toBe(`/proyectos/${firstProject.slug}`);
     expect(document.title).toBe(
@@ -167,9 +176,16 @@ describe("ProyectosSection", () => {
     const detail = await screen.findByTestId("mock-project-detail");
     expect(detail).toHaveTextContent(firstProject.slug);
 
-    fireEvent.click(screen.getByRole("button", { name: /volver a proyectos/i }));
+    fireEvent.click(screen.getByRole("link", { name: /volver a proyectos/i }));
     expect(window.location.pathname).toBe("/proyectos");
     expect(document.title).toBe("Proyectos | 890 ARQ");
     expect(screen.getAllByRole("listitem")).toHaveLength(PROJECT_CARDS.length);
+
+    await waitFor(() => {
+      const restoredLink = screen.getAllByRole("link", {
+        name: new RegExp(firstProject.name, "i"),
+      })[0];
+      expect(restoredLink).toHaveFocus();
+    });
   });
 });

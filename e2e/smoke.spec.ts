@@ -14,7 +14,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     await page.goto("/");
     await expect(page).toHaveTitle(/890 ARQ/);
 
-    await page.getByRole("button", { name: "Proyectos >" }).click();
+    await page.getByRole("link", { name: "Proyectos >" }).click();
     await expect(page).toHaveURL(/\/proyectos$/);
     await expect(page).toHaveTitle("Proyectos | 890 ARQ");
 
@@ -31,7 +31,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     await architectureBtn.click();
     await expect(architectureBtn).toHaveAttribute("aria-pressed", "false");
 
-    await page.getByRole("button", { name: "Volver al inicio 890 ARQ" }).click();
+    await page.getByRole("link", { name: "Volver al inicio 890 ARQ" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -59,7 +59,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     expect(closeDuration).toBe("0.5s");
 
     await page
-      .getByRole("button", { name: /volver a proyectos/i })
+      .getByRole("link", { name: /volver a proyectos/i })
       .first()
       .click();
     await expect(page).toHaveURL(/\/proyectos$/);
@@ -74,7 +74,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Contacto >" }).click();
+    await page.getByRole("link", { name: "Contacto >" }).click();
     await expect(page).toHaveURL(/\/contacto$/);
     await expect(page).toHaveTitle("Contacto | 890 ARQ");
 
@@ -85,7 +85,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
       page.getByRole("link", { name: "Enviar correo electrónico" })
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Enviar mensaje por Whatsapp" })
+      page.getByRole("link", { name: "Enviar mensaje por WhatsApp" })
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Visitar Instagram @890.arq" })
@@ -183,9 +183,17 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     expect(manifestJson.icons?.length).toBeGreaterThanOrEqual(3);
   });
 
-  test("devuelve 404 para slugs de proyectos inexistentes", async ({ page }) => {
+  test("devuelve 404 de marca para slugs de proyectos inexistentes", async ({
+    page,
+  }) => {
     const response = await page.goto("/proyectos/slug-inexistente");
     expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { name: /página no encontrada/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /ir al inicio/i })
+    ).toBeVisible();
   });
 
   test("mantiene cero errores de consola, csp, permissions-policy y preloads sin uso", async ({
@@ -335,10 +343,10 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
     expect(metrics.initialFadeTransitionDur).toBe("0s");
     expect(metrics.canvasTransitionDur).toBe("0s");
 
-    await page.getByRole("button", { name: "Proyectos >" }).click();
+    await page.getByRole("link", { name: "Proyectos >" }).click();
     await expect(page).toHaveURL(/\/proyectos$/);
 
-    await page.getByRole("button", { name: "Volver al inicio 890 ARQ" }).click();
+    await page.getByRole("link", { name: "Volver al inicio 890 ARQ" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -349,6 +357,10 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
       { path: "/", landmark: 'section[aria-label="Inicio 890 ARQ"]' },
       {
         path: "/proyectos",
+        landmark: 'section[aria-label="Proyectos 890 ARQ"]',
+      },
+      {
+        path: SAMPLE_PROJECT_PATH,
         landmark: 'section[aria-label="Proyectos 890 ARQ"]',
       },
       { path: "/oficina", landmark: 'section[aria-label="Oficina 890 ARQ"]' },
@@ -368,7 +380,7 @@ test.describe("navegacion espacial, filtros y accesibilidad", () => {
 
       const results = await new AxeBuilder({ page })
         .include(route.landmark)
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
 
       const blocking = results.violations.filter(

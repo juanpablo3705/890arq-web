@@ -16,7 +16,7 @@ export const SOCIAL_CHANNELS: Record<SocialChannelId, SocialChannel> = {
     href: STUDIO_CONTACT.whatsappUrl,
     external: true,
     cornerAriaLabel: "WhatsApp 890 ARQ",
-    contactoLabel: "Enviar mensaje por Whatsapp",
+    contactoLabel: "Enviar mensaje por WhatsApp",
   },
   instagram: {
     id: "instagram",

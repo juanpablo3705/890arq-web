@@ -19,6 +19,20 @@ import {
 // duracion maestra del desplazamiento del lienzo en cruz (independiente de los fades de 500ms)
 export const CANVAS_TRANSITION_MS = 1000;
 
+// detecta clic izquierdo simple sin teclas modificadoras para interceptar solo navegacion spa
+export function isPlainLeftClick(
+  event: React.MouseEvent<HTMLAnchorElement>
+): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
 const SECTION_DOCUMENT_TITLES: Record<SectionId, string> = {
   home: "890 ARQ — Arquitectura, Construcción y Gestión Normativa en la Región de Valparaíso",
   proyectos: "Proyectos | 890 ARQ",

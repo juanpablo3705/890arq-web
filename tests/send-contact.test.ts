@@ -263,8 +263,9 @@ describe("sendContactAction", () => {
     );
   });
 
-  it("tolera fallo de supabase cuando resend envia correctamente", async () => {
-    mockSupabaseInsert.mockRejectedValue(new Error("supabase down"));
+  it("tolera fallo de supabase cuando resend envia correctamente y registra el error sin filtrar pii", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSupabaseInsert.mockRejectedValueOnce(new Error("supabase down"));
     const sendContactAction = await loadAction();
 
     const res = await sendContactAction(makePayload());
@@ -273,6 +274,23 @@ describe("sendContactAction", () => {
     expect(mockSupabaseFrom).toHaveBeenCalledWith("contact_messages");
     expect(mockSupabaseInsert).toHaveBeenCalledTimes(1);
     expect(mockEmailsSend).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[contact] fallo respaldo supabase: supabase down")
+    );
+
+    mockSupabaseInsert.mockResolvedValueOnce({
+      data: null,
+      error: { code: "42501", message: "rls denied" },
+    });
+    const rlsRes = await sendContactAction(makePayload());
+    expect(rlsRes.success).toBe(true);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[contact] fallo respaldo supabase (42501): rls denied")
+    );
+    for (const call of errorSpy.mock.calls) {
+      expect(call.join(" ")).not.toContain("javiera@ejemplo.cl");
+    }
+    errorSpy.mockRestore();
   });
 
   it("retorna error pero completa respaldo en supabase si resend falla", async () => {
@@ -295,6 +313,7 @@ describe("sendContactAction", () => {
   });
 
   it("maneja fallo simultaneo de supabase y resend sin lanzar excepciones", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockSupabaseInsert.mockRejectedValue(new Error("db offline"));
     mockEmailsSend.mockRejectedValue(new Error("smtp offline"));
     const sendContactAction = await loadAction();
@@ -304,6 +323,8 @@ describe("sendContactAction", () => {
     expect(res.success).toBe(false);
     expect(mockSupabaseInsert).toHaveBeenCalledTimes(1);
     expect(mockEmailsSend).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("respalda en supabase si falta RESEND_API_KEY sin instanciar resend", async () => {

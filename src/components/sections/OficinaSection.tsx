@@ -26,13 +26,13 @@ const SERVICE_PILLARS: ServicePillar[] = [
     prefix: "TRAMITACIÓN",
     emphasis: "MUNICIPAL",
     items: [
-      "Permiso de Edificación (obra mayor, menor y ampliación)",
-      "Ley 20.898 (Ley del Mono)",
-      "Recepción Municipal Definitiva",
+      "Permiso de Edificación (obra mayor, menor y ampliación).",
+      "Ley 20.898 (Ley del Mono).",
+      "Recepción Municipal Definitiva.",
       "Loteo, Subdivisión y Fusión.",
       "Obtención de patentes.",
       "Cambio de uso de suelo y/o destino.",
-      "Informe Favorable para la Construcción (IFE).",
+      "Informe Favorable para la Construcción (IFC).",
     ],
   },
   {
@@ -94,7 +94,7 @@ const TEAM_MEMBERS: TeamMember[] = [
     src: "/images/img890-cote-1.png",
     alt: "María José Espinosa",
     name: "María José Espinosa",
-    credentials: ["Arquitecta PUC", "Magister Arquitectura PUC"],
+    credentials: ["Arquitecta PUC", "Magíster Arquitectura PUC"],
     role: "Directora Área Arquitectura",
   },
   {
@@ -112,6 +112,7 @@ export function OficinaSection({ eagerHero = false }: { eagerHero?: boolean }) {
   return (
     <section aria-label="Oficina 890 ARQ" className="site-section">
       <div className="site-container">
+        <h1 className="sr-only">Oficina, Equipo y Servicios — 890 ARQ</h1>
         <div className="flex flex-col gap-24 md:gap-28">
           {/* estudio y resena institucional */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">

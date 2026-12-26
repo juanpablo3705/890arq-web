@@ -8,14 +8,23 @@ const LOUPE_SIZE = 328;
 const LOUPE_RADIUS = LOUPE_SIZE / 2;
 const MIN_ZOOM = 1.8;
 const MAX_ZOOM = 5;
+const TOUCH_ZOOM = 2.4;
 
 interface LightboxLoupeProps {
   item: ProjectMediaItem;
   onZoomChange?: (zoom: number) => void;
+  touchZoomed?: boolean;
+  onTouchZoomChange?: (zoomed: boolean) => void;
 }
 
-// visor con lupa optica en gpu (translate3d) que sigue el puntero
-export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
+// visor con lupa optica en gpu para raton y ampliacion desplazable en pantallas tactiles
+export function LightboxLoupe({
+  item,
+  onZoomChange,
+  touchZoomed = false,
+  onTouchZoomChange,
+}: LightboxLoupeProps) {
+  const scrollWrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const loupeRef = useRef<HTMLDivElement>(null);
@@ -23,9 +32,23 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
 
   const rectRef = useRef<DOMRect | null>(null);
   const pointerRef = useRef<{ rx: number; ry: number } | null>(null);
+  const touchTapRef = useRef<{
+    x: number;
+    y: number;
+    ratioX: number;
+    ratioY: number;
+    time: number;
+  } | null>(null);
+  const pendingTapFocusRef = useRef<{ ratioX: number; ratioY: number } | null>(
+    null
+  );
   const zoomRef = useRef<number>(2.6);
   const rafRef = useRef<number | null>(null);
   const [isActive, setIsActive] = useState(false);
+  const [baseSize, setBaseSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
 
   const computeBaseZoom = useCallback(
     (rect: DOMRect) => {
@@ -64,6 +87,9 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
     if (!img) return;
     const rect = img.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+    if (!touchZoomed) {
+      setBaseSize({ width: rect.width, height: rect.height });
+    }
     rectRef.current = rect;
     const nextZoom = computeBaseZoom(rect);
     zoomRef.current = nextZoom;
@@ -72,7 +98,7 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
     if (pointerRef.current) {
       syncPositions(pointerRef.current.rx, pointerRef.current.ry, nextZoom);
     }
-  }, [computeBaseZoom, onZoomChange, syncPositions, syncZoomSize]);
+  }, [computeBaseZoom, onZoomChange, syncPositions, syncZoomSize, touchZoomed]);
 
   useEffect(() => {
     const img = imgRef.current;
@@ -88,6 +114,34 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
       }
     };
   }, [item.url, measure]);
+
+  // centra el contenedor desplazable sobre el punto tocado al activar el zoom tactil
+  useEffect(() => {
+    if (!touchZoomed) {
+      pendingTapFocusRef.current = null;
+      return;
+    }
+    const scroller = scrollWrapRef.current;
+    if (!scroller) return;
+
+    const focusPoint = pendingTapFocusRef.current ?? {
+      ratioX: 0.5,
+      ratioY: 0.5,
+    };
+    pendingTapFocusRef.current = null;
+
+    const raf = requestAnimationFrame(() => {
+      const targetLeft =
+        scroller.scrollWidth * focusPoint.ratioX - scroller.clientWidth / 2;
+      const targetTop =
+        scroller.scrollHeight * focusPoint.ratioY - scroller.clientHeight / 2;
+      scroller.scrollTo({
+        left: Math.max(0, targetLeft),
+        top: Math.max(0, targetTop),
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [touchZoomed, baseSize]);
 
   // ajusta el nivel de aumento con la rueda del mouse mientras la lupa esta activa
   useEffect(() => {
@@ -129,7 +183,7 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
   };
 
   const updateFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || touchZoomed) return;
     const img = imgRef.current;
     if (!img) return;
     const hadRect = Boolean(rectRef.current);
@@ -168,49 +222,121 @@ export function LightboxLoupe({ item, onZoomChange }: LightboxLoupeProps) {
     setIsActive(false);
   };
 
+  const handleTouchPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" || !onTouchZoomChange) return;
+    const img = imgRef.current;
+    if (!img) return;
+    const rect = img.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (!touchZoomed) {
+      setBaseSize({ width: rect.width, height: rect.height });
+    }
+    const ratioX = Math.max(
+      0,
+      Math.min(1, (e.clientX - rect.left) / rect.width)
+    );
+    const ratioY = Math.max(
+      0,
+      Math.min(1, (e.clientY - rect.top) / rect.height)
+    );
+    touchTapRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      ratioX,
+      ratioY,
+      time: Date.now(),
+    };
+  };
+
+  const handleTouchPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" || !onTouchZoomChange) return;
+    const start = touchTapRef.current;
+    touchTapRef.current = null;
+    if (!start) return;
+    const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+    if (moved > 10 || Date.now() - start.time > 350) return;
+
+    const next = !touchZoomed;
+    if (next) {
+      pendingTapFocusRef.current = {
+        ratioX: start.ratioX,
+        ratioY: start.ratioY,
+      };
+    }
+    onTouchZoomChange(next);
+  };
+
+  const zoomedStyle: React.CSSProperties | undefined =
+    touchZoomed && baseSize
+      ? {
+          width: `${Math.round(baseSize.width * TOUCH_ZOOM)}px`,
+          height: `${Math.round(baseSize.height * TOUCH_ZOOM)}px`,
+        }
+      : undefined;
+
   return (
     <div
-      ref={stageRef}
-      onPointerEnter={handlePointerEnter}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className={`site-fade-enter relative inline-block max-w-full select-none ${
-        isActive ? "cursor-none" : "cursor-crosshair"
-      }`}
+      ref={scrollWrapRef}
+      className={
+        touchZoomed
+          ? "max-w-[calc(94vw-2rem)] md:max-w-[calc(min(94vw,1280px)-3rem)] max-h-[78dvh] overflow-auto overscroll-contain touch-pan-x touch-pan-y"
+          : "max-w-full overflow-visible"
+      }
     >
-      <Image
-        ref={imgRef}
-        src={item.url}
-        alt={item.alt}
-        width={item.width}
-        height={item.height}
-        unoptimized
-        onLoad={measure}
-        draggable={false}
-        className="block max-w-full max-h-[78dvh] w-auto h-auto object-contain"
-      />
-
-      {/* lente circular con imagen a resolucion nativa sincronizada al puntero */}
       <div
-        ref={loupeRef}
-        aria-hidden="true"
-        data-active={isActive ? "true" : "false"}
-        style={{ width: LOUPE_SIZE, height: LOUPE_SIZE }}
-        className="loupe-lens"
+        ref={stageRef}
+        onPointerEnter={handlePointerEnter}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onPointerDown={handleTouchPointerDown}
+        onPointerUp={handleTouchPointerUp}
+        className={`site-fade-enter relative inline-block select-none ${
+          touchZoomed
+            ? "max-w-none cursor-zoom-out"
+            : isActive
+              ? "max-w-full cursor-none"
+              : "max-w-full cursor-crosshair"
+        }`}
       >
         <Image
-          ref={zoomImgRef}
+          ref={imgRef}
           src={item.url}
-          alt=""
+          alt={item.alt}
           width={item.width}
           height={item.height}
           unoptimized
+          onLoad={measure}
           draggable={false}
-          className="loupe-zoom-img"
+          style={zoomedStyle}
+          className={
+            touchZoomed && zoomedStyle
+              ? "block max-w-none max-h-none object-contain"
+              : "block max-w-full max-h-[78dvh] w-auto h-auto object-contain"
+          }
         />
 
-        {/* reticula optica al centro de la lupa */}
-        <span className="loupe-reticle" />
+        {/* lente circular con imagen a resolucion nativa sincronizada al puntero */}
+        <div
+          ref={loupeRef}
+          aria-hidden="true"
+          data-active={isActive && !touchZoomed ? "true" : "false"}
+          style={{ width: LOUPE_SIZE, height: LOUPE_SIZE }}
+          className="loupe-lens"
+        >
+          <Image
+            ref={zoomImgRef}
+            src={item.url}
+            alt=""
+            width={item.width}
+            height={item.height}
+            unoptimized
+            draggable={false}
+            className="loupe-zoom-img"
+          />
+
+          {/* reticula optica al centro de la lupa */}
+          <span className="loupe-reticle" />
+        </div>
       </div>
     </div>
   );

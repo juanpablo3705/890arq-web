@@ -1,19 +1,21 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import Link from "next/link";
 import { SectionId } from "@/types/domain";
 import {
   CANVAS_TRANSITION_MS,
+  isPlainLeftClick,
   useCanvas,
 } from "@/components/canvas/CanvasContext";
 
 interface CrossButtonProps {
   label: string;
-  target: SectionId;
+  target: Exclude<SectionId, "home">;
   onNavigate: (target: SectionId) => void;
 }
 
-// boton en cruz con recuadro desplazado 15px abajo a la derecha
+// enlace en cruz con recuadro desplazado 15px abajo a la derecha
 function CrossButton({ label, target, onNavigate }: CrossButtonProps) {
   return (
     <div className="relative inline-block pb-[15px] pr-[15px] group">
@@ -21,13 +23,18 @@ function CrossButton({ label, target, onNavigate }: CrossButtonProps) {
         aria-hidden="true"
         className="absolute top-[15px] left-[15px] w-[170px] h-[55px] border border-black bg-transparent pointer-events-none transition-colors duration-200 group-hover:border-[#E60000]"
       />
-      <button
-        type="button"
-        onClick={() => onNavigate(target)}
-        className="relative z-10 w-[170px] min-h-[55px] border-[3px] border-black bg-white font-mono text-[0.875rem] leading-none font-bold text-black whitespace-nowrap flex items-center justify-center cursor-pointer transition-colors duration-200 group-hover:bg-[#E60000] group-hover:border-[#E60000] group-hover:text-white"
+      <Link
+        href={`/${target}`}
+        prefetch={false}
+        onClick={(e) => {
+          if (!isPlainLeftClick(e)) return;
+          e.preventDefault();
+          onNavigate(target);
+        }}
+        className="relative z-10 w-[170px] min-h-[55px] border-[3px] border-black bg-white font-mono text-[0.875rem] leading-none font-bold text-black no-underline whitespace-nowrap flex items-center justify-center cursor-pointer transition-colors duration-200 group-hover:bg-[#E60000] group-hover:border-[#E60000] group-hover:text-white focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-4"
       >
         <span>{label} &gt;</span>
-      </button>
+      </Link>
     </div>
   );
 }
@@ -56,6 +63,10 @@ export function HomeSection() {
       aria-label="Inicio 890 ARQ"
       className="w-full h-full flex items-center justify-center bg-white px-[var(--site-pad-x)]"
     >
+      <h1 className="sr-only">
+        890 ARQ — Arquitectura, Construcción y Gestión Normativa en la Región de
+        Valparaíso
+      </h1>
       <div className="site-container h-full flex items-center justify-center">
         <div className="flex flex-col items-center justify-center gap-y-2.5 sm:gap-y-[65px]">
         {/* brazo norte: proyectos */}

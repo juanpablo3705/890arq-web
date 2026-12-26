@@ -23,7 +23,7 @@ function media(
 export const PROJECTS_DATA: ProjectItem[] = [
   {
     id: "proyecto-01",
-    slug: "proyecto-01",
+    slug: "casa-barrio-campestre",
     code: "01",
     prefix: "CASA",
     name: "BARRIO CAMPESTRE",
@@ -79,7 +79,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-02",
-    slug: "proyecto-02",
+    slug: "casa-ojos-del-caburga",
     code: "02",
     prefix: "CASA",
     name: "OJOS DEL CABURGA",
@@ -139,7 +139,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-03",
-    slug: "proyecto-03",
+    slug: "casa-camino-del-agua",
     code: "03",
     prefix: "CASA",
     name: "CAMINO DEL AGUA",
@@ -206,7 +206,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-04",
-    slug: "proyecto-04",
+    slug: "remodelacion-restaurante-salvatore",
     code: "04",
     prefix: "REMODELACIÓN",
     name: "RESTAURANTE SALVATORE",
@@ -259,7 +259,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-05",
-    slug: "proyecto-05",
+    slug: "cabanas-ocoa",
     code: "05",
     prefix: "CABAÑAS",
     name: "OCOA",
@@ -305,7 +305,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-06",
-    slug: "proyecto-06",
+    slug: "proyecto-valiris",
     code: "06",
     prefix: "PROYECTO",
     name: "VALIRIS",
@@ -358,7 +358,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-07",
-    slug: "proyecto-07",
+    slug: "casa-quebrada-placilla",
     code: "07",
     prefix: "CASA",
     name: "QUEBRADA PLACILLA",
@@ -444,7 +444,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-08",
-    slug: "proyecto-08",
+    slug: "edificio-codequir",
     code: "08",
     prefix: "EDIFICIO",
     name: "CODEQUIR",
@@ -497,7 +497,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-09",
-    slug: "proyecto-09",
+    slug: "de-la-vivienda-al-aula",
     code: "09",
     prefix: "DE LA VIVIENDA",
     name: "AL AULA",
@@ -543,7 +543,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-10",
-    slug: "proyecto-10",
+    slug: "vivienda-el-retiro",
     code: "10",
     prefix: "VIVIENDA",
     name: "EL RETIRO",
@@ -596,7 +596,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-11",
-    slug: "proyecto-11",
+    slug: "galpones-transportes-lagos",
     code: "11",
     prefix: "GALPONES",
     name: "TRANSPORTES LAGOS",
@@ -654,7 +654,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-12",
-    slug: "proyecto-12",
+    slug: "fusion-parcelas-ruta-f98",
     code: "12",
     prefix: "FUSIÓN",
     name: "PARCELAS RUTA F-98",
@@ -691,7 +691,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-13",
-    slug: "proyecto-13",
+    slug: "subdivision-boco",
     code: "13",
     prefix: "SUBDIVISIÓN",
     name: "BOCO",
@@ -720,7 +720,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-14",
-    slug: "proyecto-14",
+    slug: "vivienda-valle-del-estero",
     code: "14",
     prefix: "VIVIENDA",
     name: "VALLE DEL ESTERO",
@@ -778,7 +778,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-15",
-    slug: "proyecto-15",
+    slug: "regularizacion-ley-20898",
     code: "15",
     prefix: "REGULARIZACIÓN",
     name: "LEY 20.898",
@@ -821,7 +821,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-16",
-    slug: "proyecto-16",
+    slug: "centro-medico-caif",
     code: "16",
     prefix: "CENTRO MÉDICO",
     name: "CAIF",
@@ -865,7 +865,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-17",
-    slug: "proyecto-17",
+    slug: "oficinas-890-arq",
     code: "17",
     prefix: "OFICINAS",
     name: "890.ARQ",
@@ -909,7 +909,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-18",
-    slug: "proyecto-18",
+    slug: "oficinas-zett-y-cia",
     code: "18",
     prefix: "OFICINAS",
     name: "ZETT Y CÍA. ASOCIADOS",
@@ -952,7 +952,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-19",
-    slug: "proyecto-19",
+    slug: "cowork-oficio-poniente",
     code: "19",
     prefix: "COWORK",
     name: "OFICIO PONIENTE",
@@ -1016,7 +1016,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-20",
-    slug: "proyecto-20",
+    slug: "oficinas-se",
     code: "20",
     prefix: "OFICINAS",
     name: "SE",
@@ -1059,7 +1059,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-21",
-    slug: "proyecto-21",
+    slug: "red-hidrosanitaria-edificio-la-araucana",
     code: "21",
     prefix: "RED HIDROSANITARIA",
     name: "EDIFICIO LA ARAUCANA",
@@ -1095,7 +1095,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-22",
-    slug: "proyecto-22",
+    slug: "proyecto-hidrosanitario-cabanas-ocoa",
     code: "22",
     prefix: "HIDROSANITARIO",
     name: "CABAÑAS OCOA",
@@ -1155,7 +1155,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-23",
-    slug: "proyecto-23",
+    slug: "agua-potable-conexion-esval",
     code: "23",
     prefix: "AGUA POTABLE Y",
     name: "CONEXIÓN ESVAL",
@@ -1198,7 +1198,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-24",
-    slug: "proyecto-24",
+    slug: "proyecto-hidrosanitario-galpon-barrio-campestre",
     code: "24",
     prefix: "HIDROSANITARIO",
     name: "GALPÓN BARRIO CAMPESTRE",
@@ -1241,7 +1241,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-25",
-    slug: "proyecto-25",
+    slug: "informe-favorable-construccion-ifc-sag",
     code: "25",
     prefix: "INFORME FAVORABLE",
     name: "IFC — SAG",
@@ -1284,7 +1284,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-26",
-    slug: "proyecto-26",
+    slug: "casa-modulo-f35",
     code: "26",
     prefix: "CASA",
     name: "MÓDULO F35",
@@ -1344,7 +1344,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-27",
-    slug: "proyecto-27",
+    slug: "cabanas-ocoa-modular",
     code: "27",
     prefix: "CABAÑAS",
     name: "OCOA MODULAR",
@@ -1383,7 +1383,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-28",
-    slug: "proyecto-28",
+    slug: "remodelacion-departamento-san-juan-de-dios",
     code: "28",
     prefix: "DEPARTAMENTO",
     name: "SAN JUAN DE DIOS",
@@ -1429,7 +1429,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-29",
-    slug: "proyecto-29",
+    slug: "casa-6346",
     code: "29",
     prefix: "CASA",
     name: "6346",
@@ -1489,7 +1489,7 @@ export const PROJECTS_DATA: ProjectItem[] = [
   },
   {
     id: "proyecto-30",
-    slug: "proyecto-30",
+    slug: "casa-8-al-cubo",
     code: "30",
     prefix: "CASA",
     name: "8 AL CUBO",

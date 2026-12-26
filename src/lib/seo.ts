@@ -495,7 +495,7 @@ export function buildGlobalStudioSchema(): Record<string, unknown> {
                 { "@type": "Offer", itemOffered: { "@type": "Service", name: "Regularización Ley 20.898 (Ley del Mono)" } },
                 { "@type": "Offer", itemOffered: { "@type": "Service", name: "Recepción Municipal Definitiva" } },
                 { "@type": "Offer", itemOffered: { "@type": "Service", name: "Loteo, Subdivisión y Fusión predial" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Informe Favorable para la Construcción (IFE)" } },
+                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Informe Favorable para la Construcción (IFC)" } },
               ],
             },
             {

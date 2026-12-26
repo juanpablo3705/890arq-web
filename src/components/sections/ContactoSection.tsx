@@ -24,6 +24,69 @@ const INITIAL_FORM_STATE: ContactFormPayload = {
   mensaje: "",
 };
 
+const SUBJECT_SET = new Set<string>(CONTACT_SUBJECTS);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^[+\d\s().-]+$/;
+
+// validacion ligera sin arrastrar zod al bundle del navegador, alineada con validators.ts
+function validateContactField(
+  field: keyof ContactFormPayload,
+  rawValue: string
+): string | undefined {
+  const value = rawValue.trim();
+
+  switch (field) {
+    case "nombre":
+      if (value.length < 2) {
+        return "El nombre debe tener al menos 2 caracteres.";
+      }
+      if (value.length > 120) {
+        return "El nombre no puede superar los 120 caracteres.";
+      }
+      return undefined;
+    case "correo":
+      if (value.length > 254) {
+        return "El correo es demasiado largo.";
+      }
+      if (!EMAIL_PATTERN.test(value)) {
+        return "Ingresa un correo electrónico válido.";
+      }
+      return undefined;
+    case "asunto":
+      if (!SUBJECT_SET.has(rawValue)) {
+        return "Selecciona un asunto válido.";
+      }
+      return undefined;
+    case "telefono":
+      if (value.length < 8) {
+        return "El teléfono debe tener al menos 8 caracteres.";
+      }
+      if (value.length > 30) {
+        return "El teléfono no puede superar los 30 caracteres.";
+      }
+      if (!PHONE_PATTERN.test(value)) {
+        return "Ingresa un teléfono válido.";
+      }
+      return undefined;
+    case "comuna":
+      if (value.length < 2) {
+        return "La comuna debe tener al menos 2 caracteres.";
+      }
+      if (value.length > 100) {
+        return "La comuna no puede superar los 100 caracteres.";
+      }
+      return undefined;
+    case "mensaje":
+      if (value.length < 10) {
+        return "El mensaje debe tener al menos 10 caracteres.";
+      }
+      if (value.length > 3000) {
+        return "El mensaje no puede superar los 3000 caracteres.";
+      }
+      return undefined;
+  }
+}
+
 // canales acoplados aislados para no re-renderizar el formulario durante el vuelo de iconos
 function ContactoDirectChannels() {
   const { registerSocialSlot } = useCanvas();
@@ -78,6 +141,7 @@ function ContactoDirectChannels() {
 export function ContactoSection() {
   const formRef = useRef<HTMLFormElement>(null);
   const startedAtRef = useRef<number>(0);
+  const touchedFieldsRef = useRef<Set<keyof ContactFormPayload>>(new Set());
   const pendingFocusFieldRef = useRef<keyof ContactFormPayload | null>(null);
   const [formData, setFormData] =
     useState<ContactFormPayload>(INITIAL_FORM_STATE);
@@ -112,13 +176,29 @@ export function ContactoSection() {
   ) => {
     const { name, value } = e.target;
     if (!isContactField(name)) return;
+    touchedFieldsRef.current.add(name);
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (fieldErrors[name]) {
+    if (fieldErrors[name] && !validateContactField(name, value)) {
       setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
     }
     if (statusMessage) {
       setStatusMessage(null);
     }
+  };
+
+  // valida al salir del campo solo si el usuario ya escribio algo en el
+  const handleBlur = (
+    e: React.FocusEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
+    const { name, value } = e.target;
+    if (!isContactField(name)) return;
+    if (!touchedFieldsRef.current.has(name) || value.length === 0) return;
+    const error = validateContactField(name, value);
+    setFieldErrors((prev) =>
+      prev[name] === error ? prev : { ...prev, [name]: error }
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -149,6 +229,7 @@ export function ContactoSection() {
       } else {
         setFormData(INITIAL_FORM_STATE);
         setHoneypot("");
+        touchedFieldsRef.current.clear();
         startedAtRef.current = Date.now();
         setStatusMessage({
           type: "success",
@@ -168,6 +249,7 @@ export function ContactoSection() {
   return (
     <section aria-label="Contacto 890 ARQ" className="site-section">
       <div className="site-container">
+        <h1 className="sr-only">Contacto — 890 ARQ</h1>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* formulario principal alineado a la izquierda */}
           <form
@@ -217,6 +299,7 @@ export function ContactoSection() {
                   name="nombre"
                   type="text"
                   required
+                  minLength={2}
                   maxLength={120}
                   autoComplete="name"
                   enterKeyHint="next"
@@ -228,6 +311,7 @@ export function ContactoSection() {
                   placeholder="Tu nombre completo"
                   value={formData.nombre}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   className="site-field font-mono placeholder:text-[#737373]"
                 />
                 {fieldErrors.nombre && (
@@ -269,6 +353,7 @@ export function ContactoSection() {
                   placeholder="nombre@correo.cl"
                   value={formData.correo}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   className="site-field font-mono placeholder:text-[#737373]"
                 />
                 {fieldErrors.correo && (
@@ -304,6 +389,7 @@ export function ContactoSection() {
                   }
                   value={formData.asunto}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   className="site-field site-select font-mono cursor-pointer"
                 >
                   {CONTACT_SUBJECTS.map((option) => (
@@ -354,7 +440,9 @@ export function ContactoSection() {
                   type="tel"
                   inputMode="tel"
                   required
+                  minLength={8}
                   maxLength={30}
+                  pattern="[+0-9\s().-]+"
                   autoComplete="tel"
                   enterKeyHint="next"
                   disabled={isSending}
@@ -365,6 +453,7 @@ export function ContactoSection() {
                   placeholder="+56 9..."
                   value={formData.telefono}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   className="site-field font-mono placeholder:text-[#737373]"
                 />
                 {fieldErrors.telefono && (
@@ -392,6 +481,7 @@ export function ContactoSection() {
                   name="comuna"
                   type="text"
                   required
+                  minLength={2}
                   maxLength={100}
                   autoComplete="address-level2"
                   enterKeyHint="next"
@@ -403,6 +493,7 @@ export function ContactoSection() {
                   placeholder="Ej. Viña del Mar"
                   value={formData.comuna}
                   onChange={handleChange}
+                  onBlur={handleBlur}
                   className="site-field font-mono placeholder:text-[#737373]"
                 />
                 {fieldErrors.comuna && (
@@ -430,6 +521,7 @@ export function ContactoSection() {
                 id="contacto-mensaje"
                 name="mensaje"
                 required
+                minLength={10}
                 maxLength={3000}
                 disabled={isSending}
                 rows={5}
@@ -440,6 +532,7 @@ export function ContactoSection() {
                 placeholder="Describe brevemente el proyecto, ubicación o consulta..."
                 value={formData.mensaje}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 className="site-field font-mono min-h-[144px] resize-y placeholder:text-[#737373]"
               />
               {fieldErrors.mensaje && (

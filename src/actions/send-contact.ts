@@ -50,6 +50,27 @@ function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// registra en servidor fallos del respaldo en supabase sin filtrar datos personales
+function logSupabaseBackupFailure(
+  outcome: PromiseSettledResult<{
+    error: { code?: string; message?: string } | null;
+  }>
+) {
+  if (outcome.status === "rejected") {
+    const reason =
+      outcome.reason instanceof Error
+        ? outcome.reason.message
+        : "error desconocido";
+    console.error(`[contact] fallo respaldo supabase: ${reason}`);
+    return;
+  }
+  if (outcome.value?.error) {
+    const code = outcome.value.error.code || "postgrest_error";
+    const msg = outcome.value.error.message || "insert rechazado";
+    console.error(`[contact] fallo respaldo supabase (${code}): ${msg}`);
+  }
+}
+
 function getClientIp(reqHeaders: Headers): string {
   const vercelForwarded = reqHeaders.get("x-vercel-forwarded-for");
   if (vercelForwarded) {
@@ -215,7 +236,8 @@ export async function sendContactAction(
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    await Promise.allSettled([backupTask]);
+    const [backupOutcome] = await Promise.allSettled([backupTask]);
+    logSupabaseBackupFailure(backupOutcome);
     return {
       success: false,
       message:
@@ -266,7 +288,7 @@ export async function sendContactAction(
     </div>
   `;
 
-  const [, emailOutcome] = await Promise.allSettled([
+  const [backupOutcome, emailOutcome] = await Promise.allSettled([
     backupTask,
     getResendClient(apiKey).emails.send({
       from: fromEmail,
@@ -276,6 +298,8 @@ export async function sendContactAction(
       html: htmlContent,
     }),
   ]);
+
+  logSupabaseBackupFailure(backupOutcome);
 
   if (emailOutcome.status === "rejected") {
     return {

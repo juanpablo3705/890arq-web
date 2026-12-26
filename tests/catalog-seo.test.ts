@@ -103,8 +103,9 @@ describe("integridad de storage, catalogo, sitemap y seo", () => {
       expect(codes.size).toBe(total);
 
       for (const project of PROJECTS_DATA) {
-        // acepta slugs kebab-case escalables (proyecto-01, proyecto-100 o nombres semanticos)
+        // exige slugs kebab-case semanticos (no placeholders proyecto-XX)
         expect(project.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+        expect(project.slug).not.toMatch(/^proyecto-\d+$/);
         expect(project.code.trim().length).toBeGreaterThan(0);
       }
     });
@@ -238,6 +239,12 @@ describe("integridad de storage, catalogo, sitemap y seo", () => {
         const roundTripped = JSON.parse(serializeJsonLd(data));
         expect(roundTripped["@context"]).toBe("https://schema.org");
       }
+
+      const globalSerialized = serializeJsonLd(buildGlobalStudioSchema());
+      expect(globalSerialized).toContain(
+        "Informe Favorable para la Construcción (IFC)"
+      );
+      expect(globalSerialized).not.toContain("(IFE)");
 
       const indexGraph = buildProjectsIndexSchema(PROJECTS_DATA)[
         "@graph"

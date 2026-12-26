@@ -9,9 +9,14 @@ import React, {
 } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import { CATEGORIES, CATEGORY_THEMES } from "@/data/project-categories";
 import { CategoryId, ProjectCardItem } from "@/types/domain";
-import { useCanvas, useProjectsView } from "@/components/canvas/CanvasContext";
+import {
+  isPlainLeftClick,
+  useCanvas,
+  useProjectsView,
+} from "@/components/canvas/CanvasContext";
 import { ProjectDetailBackProvider } from "@/components/projects/ProjectDetailBackContext";
 
 // tiempos sincronizados con --motion-fade-out (240ms) y --motion-fade-in (500ms) de globals.css
@@ -54,6 +59,9 @@ export function ProyectosSection({
   } = useProjectsView();
 
   const sectionRef = useRef<HTMLElement>(null);
+  const gridStageRef = useRef<HTMLDivElement>(null);
+  const detailStageRef = useRef<HTMLDivElement>(null);
+  const lastOpenedSlugRef = useRef<string | null>(initialDetailSlug ?? null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeSectionRef = useRef(activeSection);
@@ -180,6 +188,28 @@ export function ProyectosSection({
     }
   }, []);
 
+  const focusDetailStage = useCallback(() => {
+    requestAnimationFrame(() => {
+      detailStageRef.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  const restoreGridFocus = useCallback(() => {
+    requestAnimationFrame(() => {
+      const slug = lastOpenedSlugRef.current;
+      const trigger = slug
+        ? sectionRef.current?.querySelector<HTMLElement>(
+            `[data-project-trigger="${slug}"]`
+          )
+        : null;
+      if (trigger) {
+        trigger.focus({ preventScroll: true });
+      } else {
+        gridStageRef.current?.focus({ preventScroll: true });
+      }
+    });
+  }, []);
+
   // alterna la categoria con fade-out breve (240ms) y entrada escalonada limpia (500ms)
   const handleSelectCategory = (category: CategoryId) => {
     const nextCategory = selectedCategory === category ? null : category;
@@ -224,6 +254,7 @@ export function ProyectosSection({
 
   const handleOpenProject = (project: ProjectCardItem) => {
     const pageTitle = `${project.title} — ${project.category} | 890 ARQ`;
+    lastOpenedSlugRef.current = project.slug;
     if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
     if (filterTimerRef.current) {
       clearTimeout(filterTimerRef.current);
@@ -238,6 +269,7 @@ export function ProyectosSection({
       setIsGridFadedOut(false);
       setDetailPhase("visible");
       scrollParentToTop();
+      focusDetailStage();
       return;
     }
 
@@ -250,6 +282,7 @@ export function ProyectosSection({
       setIsGridFadedOut(false);
       setDetailPhase("visible");
       scrollParentToTop();
+      focusDetailStage();
     }, FADE_OUT_MS);
   };
 
@@ -263,6 +296,7 @@ export function ProyectosSection({
       setIsGridFadedOut(false);
       closeProject();
       scrollParentToTop();
+      restoreGridFocus();
       return;
     }
 
@@ -274,13 +308,14 @@ export function ProyectosSection({
       closeProject();
       setDetailPhase("visible");
       scrollParentToTop();
+      restoreGridFocus();
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           setIsGridFadedOut(false);
         });
       });
     }, FADE_OUT_MS);
-  }, [closeProject, scrollParentToTop]);
+  }, [closeProject, restoreGridFocus, scrollParentToTop]);
 
   const visibleProjects = useMemo(
     () =>
@@ -305,14 +340,18 @@ export function ProyectosSection({
       <div className="site-container">
         {!isDetailView ? (
           <div
+            ref={gridStageRef}
+            tabIndex={-1}
             key={`grid-${popstateFadeKey}`}
             data-visible={isGridFadedOut ? "false" : "true"}
             className={
               popstateFadeKey > 0
-                ? "site-view-fade site-fade-enter"
-                : "site-view-fade"
+                ? "site-view-fade site-fade-enter focus:outline-none"
+                : "site-view-fade focus:outline-none"
             }
           >
+            <h1 className="sr-only">Proyectos y Obras — 890 ARQ</h1>
+
             {/* barra superior de filtros por tipologia alineada a la derecha sobre separador completo */}
             <header className="mb-12 w-full">
               <div
@@ -408,10 +447,16 @@ export function ProyectosSection({
                         <div className="pt-2.5 flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <h2 className="project-card-title font-mono tracking-[-0.01em] text-black uppercase">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenProject(project)}
-                                className="project-card-trigger text-left cursor-pointer"
+                              <Link
+                                href={`/proyectos/${project.slug}`}
+                                prefetch={false}
+                                data-project-trigger={project.slug}
+                                onClick={(e) => {
+                                  if (!isPlainLeftClick(e)) return;
+                                  e.preventDefault();
+                                  handleOpenProject(project);
+                                }}
+                                className="project-card-trigger block text-left text-black no-underline cursor-pointer"
                               >
                                 {project.prefix ? (
                                   <>
@@ -427,7 +472,7 @@ export function ProyectosSection({
                                     {project.name}
                                   </span>
                                 )}
-                              </button>
+                              </Link>
                             </h2>
 
                             <p className="project-card-meta mt-1 font-mono font-normal text-black">
@@ -457,12 +502,14 @@ export function ProyectosSection({
         ) : (
           /* vista de proyecto individual con fade puro (240ms salida / 500ms entrada) */
           <div
+            ref={detailStageRef}
+            tabIndex={-1}
             key={`detail-${activeProjectSlug ?? ""}-${popstateFadeKey}`}
             data-visible={isDetailVisible ? "true" : "false"}
             className={
               popstateFadeKey > 0
-                ? "site-view-fade site-fade-enter"
-                : "site-view-fade"
+                ? "site-view-fade site-fade-enter focus:outline-none"
+                : "site-view-fade focus:outline-none"
             }
           >
             {useInitialSsrDetail ? (
